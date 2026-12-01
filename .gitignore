@@ -1,0 +1,17 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+
+# TypeScript cache & compiled config
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+
+# Logs & Editor
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
