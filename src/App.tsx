@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import Papa from 'papaparse'
 import { useAuth } from './auth/AuthProvider'
+import { supabase } from './lib/supabase'
 
 type RoundKey = 'Round 1' | 'Round 2' | 'Round 3' | 'Round 4'
 type MatchRow = {
@@ -21,12 +22,14 @@ const rounds: RoundKey[] = ['Round 1', 'Round 2', 'Round 3', 'Round 4']
 const fields = ['idA','unitA','idB','unitB','winA','draw','winB','quantityA','quantityB','winner','status'] as const
 
 function App() {
-  const { role } = useAuth()
+  const { role, user } = useAuth()
   const canImport = role === 'admin'
   const inputRef = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState('')
   const [matches, setMatches] = useState<MatchRow[]>([])
   const [error, setError] = useState('')
+  const [isImporting, setIsImporting] = useState(false)
+  const [importMessage, setImportMessage] = useState('')
   const [activeTab, setActiveTab] = useState('overview')
 
   const summaries = useMemo(() => rounds.map((round) => {
@@ -35,42 +38,59 @@ function App() {
   }), [matches])
   const totalMatches = matches.length
 
-  function handleFile(file?: File) {
+  async function handleFile(file?: File) {
     if (!file) return
-    setError('')
+    if (!supabase || !user) { setError('Bạn cần đăng nhập để upload CSV.'); return }
+    if (!file.name.toLowerCase().endsWith('.csv')) { setError('Chỉ chấp nhận file .csv.'); return }
+    if (file.size > 10 * 1024 * 1024) { setError('File vượt quá giới hạn 10 MB.'); return }
+    setIsImporting(true); setError(''); setImportMessage('')
     Papa.parse<string[]>(file, {
-      header: false,
-      skipEmptyLines: false,
-      complete: ({ data, errors: parseErrors }) => {
-        const nonEmptyRows = data.filter((row) => row.some((cell) => String(cell ?? '').trim()))
-        const headerIndex = nonEmptyRows.findIndex((row) => row.some((cell) => String(cell).trim() === 'IDA'))
-        if (headerIndex < 0) {
-          setError('Không tìm thấy hàng tiêu đề IDA. Hãy kiểm tra định dạng CSV Season.')
-          setMatches([])
-          return
-        }
-        const records: MatchRow[] = []
-        for (const row of nonEmptyRows.slice(headerIndex + 1)) {
-          rounds.forEach((round, roundIndex) => {
-            const offset = roundIndex * 11
-            const values = row.slice(offset, offset + 11).map((value) => String(value ?? '').trim())
-            if (!values[0] || !values[1] || !values[2] || !values[3]) return
-            const record = Object.fromEntries(fields.map((field, index) => [field, values[index] ?? ''])) as Omit<MatchRow, 'round'>
-            records.push({ round, ...record })
-          })
-        }
-        if (parseErrors.length) setError(parseErrors[0].message)
-        setMatches(records)
-        setFileName(file.name)
+      header: false, skipEmptyLines: false,
+      complete: async ({ data, errors: parseErrors }) => {
+        try {
+          if (parseErrors.length) throw new Error(parseErrors[0].message)
+          const rows = data.filter(row => row.some(cell => String(cell ?? '').trim()))
+          const headerIndex = rows.findIndex(row => row.some(cell => String(cell).trim().toUpperCase() === 'IDA'))
+          if (headerIndex < 0) throw new Error('Không tìm thấy hàng tiêu đề IDA.')
+          const expected = ['IDA','UNITA','IDB','UNITB','WINA','DRAW','WINB','QUANTITYA','QUANTITYB','WINNER','STATUS']
+          const header = rows[headerIndex]
+          for (let roundIndex = 0; roundIndex < 4; roundIndex++) {
+            const block = header.slice(roundIndex * 11, roundIndex * 11 + 11).map(v => String(v ?? '').trim().toUpperCase())
+            if (block.length !== 11 || expected.some((field, i) => block[i] !== field)) throw new Error('Tiêu đề Round ' + (roundIndex + 1) + ' không đúng định dạng 11 cột.')
+          }
+          const parsed: MatchRow[] = []; let totalSlots = 0; let invalidSlots = 0
+          for (const row of rows.slice(headerIndex + 1)) {
+            for (let roundIndex = 0; roundIndex < 4; roundIndex++) {
+              const v = row.slice(roundIndex * 11, roundIndex * 11 + 11).map(x => String(x ?? '').trim())
+              if (!v.some(Boolean)) continue
+              totalSlots++
+              const [idA, unitA, idB, unitB, winA, draw, winB, quantityA, quantityB, winner, status] = v
+              const numeric = [idA,idB,winA,draw,winB,quantityA,quantityB,winner].every(x => x === '' || /^\d+$/.test(x))
+              if (!idA || !unitA || !idB || !unitB || !numeric) { invalidSlots++; continue }
+              parsed.push({ round: rounds[roundIndex], idA, unitA, idB, unitB, winA, draw, winB, quantityA, quantityB, winner, status })
+            }
+          }
+          if (!parsed.length) throw new Error('Không tìm thấy match record hợp lệ trong CSV.')
+          if (invalidSlots) throw new Error('Có ' + invalidSlots + ' dòng trận không hợp lệ. Chưa upload để tránh lưu file lỗi.')
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+          const storagePath = user.id + '/' + Date.now() + '-' + safeName
+          const { error: uploadError } = await supabase.storage.from('csv-imports').upload(storagePath, file, { contentType: 'text/csv', upsert: false })
+          if (uploadError) throw uploadError
+          const { error: logError } = await supabase.from('csv_imports').insert({ imported_by: user.id, file_name: file.name, storage_path: storagePath, status: 'uploaded', total_rows: totalSlots, valid_rows: parsed.length, error_rows: invalidSlots })
+          if (logError) { await supabase.storage.from('csv-imports').remove([storagePath]); throw logError }
+          setMatches(parsed); setFileName(file.name)
+          setImportMessage('Đã upload file gốc và lưu lịch sử import. ' + parsed.length + ' match records đã được kiểm tra; dữ liệu trận chưa ghi vào bảng matches.')
+        } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể import CSV.') }
+        finally { setIsImporting(false) }
       },
-      error: (parseError) => setError(parseError.message),
+      error: e => { setError(e.message); setIsImporting(false) },
     })
   }
-
   function resetImport() {
     setMatches([])
     setFileName('')
     setError('')
+    setImportMessage('')
     if (inputRef.current) inputRef.current.value = ''
   }
 
@@ -94,7 +114,7 @@ function App() {
         <div className="content">
           <div className="page-heading">
             <div><p className="eyebrow">TABS · TOURNAMENT TRACKER</p><h1>{activeTab === 'overview' ? 'Tournament overview' : activeTab === 'tournament' ? 'Tournament' : activeTab === 'units' ? 'Units' : 'Elo rating'}</h1><p className="subtitle">Theo dõi hành trình tìm ra unit mạnh nhất trong TABS.</p></div>
-            {canImport && <button className="primary-button" onClick={() => inputRef.current?.click()}>＋ Import CSV</button>}
+            {canImport && <button className="primary-button" onClick={() => inputRef.current?.click()}>{isImporting ? 'Uploading…' : '＋ Import CSV'}</button>}
             {canImport && <input ref={inputRef} className="visually-hidden" type="file" accept=".csv,text/csv" onChange={(event) => handleFile(event.target.files?.[0])} />}
           </div>
 
@@ -106,19 +126,20 @@ function App() {
           </section>
 
           {error && <div className="error-banner">{error}</div>}
+          {importMessage && <div className="import-success"><span className="success-icon">✓</span><div><strong>Upload thành công</strong><small>{importMessage}</small></div></div>}
 
           <section className="section-card import-card">
             <div className="section-title-row"><div><p className="eyebrow">DATA MANAGEMENT</p><h2>Season data</h2></div>{canImport && matches.length > 0 && <button className="text-button" onClick={resetImport}>Remove import</button>}</div>
             {matches.length === 0 ? (
               canImport ? (
                 <button className="dropzone" onClick={() => inputRef.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleFile(event.dataTransfer.files[0]) }}>
-                  <span className="upload-icon">↑</span><strong>Drop your CSV file here</strong><span>or <u>browse files</u> to import results from Google Sheets</span><small>CSV only · Processed locally in this browser for now</small>
+                  <span className="upload-icon">↑</span><strong>Drop your CSV file here</strong><span>or <u>browse files</u> to import results from Google Sheets</span><small>CSV only · Private Supabase Storage · Max 10 MB</small>
                 </button>
               ) : (
                 <div className="empty-preview">Bạn đang có quyền Viewer. Chỉ Admin mới có thể import hoặc thay đổi dữ liệu.</div>
               )
             ) : (
-              <div className="import-success"><span className="success-icon">✓</span><div><strong>{fileName}</strong><small>{matches.length} match records parsed successfully</small></div><span className="success-label">IMPORTED</span></div>
+              <div className="import-success"><span className="success-icon">✓</span><div><strong>{fileName}</strong><small>{matches.length} match records validated and uploaded to private storage</small></div><span className="success-label">IMPORTED</span></div>
             )}
           </section>
 
