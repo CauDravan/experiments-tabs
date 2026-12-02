@@ -110,13 +110,13 @@ function App() {
           <section className="section-card import-card">
             <div className="section-title-row"><div><p className="eyebrow">DATA MANAGEMENT</p><h2>Season data</h2></div>{canImport && matches.length > 0 && <button className="text-button" onClick={resetImport}>Remove import</button>}</div>
             {matches.length === 0 ? (
-              {canImport ? (
+              canImport ? (
                 <button className="dropzone" onClick={() => inputRef.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleFile(event.dataTransfer.files[0]) }}>
                   <span className="upload-icon">↑</span><strong>Drop your CSV file here</strong><span>or <u>browse files</u> to import results from Google Sheets</span><small>CSV only · Processed locally in this browser for now</small>
                 </button>
               ) : (
                 <div className="empty-preview">Bạn đang có quyền Viewer. Chỉ Admin mới có thể import hoặc thay đổi dữ liệu.</div>
-              )}
+              )
             ) : (
               <div className="import-success"><span className="success-icon">✓</span><div><strong>{fileName}</strong><small>{matches.length} match records parsed successfully</small></div><span className="success-label">IMPORTED</span></div>
             )}
