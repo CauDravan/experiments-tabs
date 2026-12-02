@@ -40,6 +40,7 @@ function App() {
   async function handleFile(file?: File) {
     if (!file) return
     if (!supabase || !user) { setError('Bạn cần đăng nhập để upload CSV.'); return }
+    const client = supabase
     if (!file.name.toLowerCase().endsWith('.csv')) { setError('Chỉ chấp nhận file .csv.'); return }
     if (file.size > 10 * 1024 * 1024) { setError('File vượt quá giới hạn 10 MB.'); return }
     setIsImporting(true); setError(''); setImportMessage('')
@@ -73,10 +74,10 @@ function App() {
           if (invalidSlots) throw new Error('Có ' + invalidSlots + ' dòng trận không hợp lệ. Chưa upload để tránh lưu file lỗi.')
           const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
           const storagePath = user.id + '/' + Date.now() + '-' + safeName
-          const { error: uploadError } = await supabase.storage.from('csv-imports').upload(storagePath, file, { contentType: 'text/csv', upsert: false })
+          const { error: uploadError } = await client.storage.from('csv-imports').upload(storagePath, file, { contentType: 'text/csv', upsert: false })
           if (uploadError) throw uploadError
-          const { error: logError } = await supabase.from('csv_imports').insert({ imported_by: user.id, file_name: file.name, storage_path: storagePath, status: 'uploaded', total_rows: totalSlots, valid_rows: parsed.length, error_rows: invalidSlots })
-          if (logError) { await supabase.storage.from('csv-imports').remove([storagePath]); throw logError }
+          const { error: logError } = await client.from('csv_imports').insert({ imported_by: user.id, file_name: file.name, storage_path: storagePath, status: 'uploaded', total_rows: totalSlots, valid_rows: parsed.length, error_rows: invalidSlots })
+          if (logError) { await client.storage.from('csv-imports').remove([storagePath]); throw logError }
           setMatches(parsed); setFileName(file.name)
           setImportMessage('Đã upload file gốc và lưu lịch sử import. ' + parsed.length + ' match records đã được kiểm tra; dữ liệu trận chưa ghi vào bảng matches.')
         } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không thể import CSV.') }
