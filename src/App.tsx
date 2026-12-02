@@ -19,7 +19,6 @@ type MatchRow = {
   status: string
 }
 const rounds: RoundKey[] = ['Round 1', 'Round 2', 'Round 3', 'Round 4']
-const fields = ['idA','unitA','idB','unitB','winA','draw','winB','quantityA','quantityB','winner','status'] as const
 
 function App() {
   const { role, user } = useAuth()
@@ -106,7 +105,7 @@ function App() {
         <button className={activeTab === 'tournament' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('tournament')}>♜ <span>Tournament</span></button>
         <button className={activeTab === 'units' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('units')}>♟ <span>Units</span></button>
         <button className={activeTab === 'elo' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('elo')}>↗ <span>Elo rating</span></button>
-        <div className="sidebar-bottom"><span className="status-dot" /> Local workspace<small>CSV stays in this browser</small></div>
+        <div className="sidebar-bottom"><span className="status-dot" /> Cloud workspace<small>Original CSV stored privately</small></div>
       </aside>
 
       <section className="main-panel">
@@ -114,7 +113,7 @@ function App() {
         <div className="content">
           <div className="page-heading">
             <div><p className="eyebrow">TABS · TOURNAMENT TRACKER</p><h1>{activeTab === 'overview' ? 'Tournament overview' : activeTab === 'tournament' ? 'Tournament' : activeTab === 'units' ? 'Units' : 'Elo rating'}</h1><p className="subtitle">Theo dõi hành trình tìm ra unit mạnh nhất trong TABS.</p></div>
-            {canImport && <button className="primary-button" onClick={() => inputRef.current?.click()}>{isImporting ? 'Uploading…' : '＋ Import CSV'}</button>}
+            {canImport && <button className="primary-button" disabled={isImporting} onClick={() => inputRef.current?.click()}>{isImporting ? 'Uploading…' : '＋ Import CSV'}</button>}
             {canImport && <input ref={inputRef} className="visually-hidden" type="file" accept=".csv,text/csv" onChange={(event) => handleFile(event.target.files?.[0])} />}
           </div>
 
@@ -129,7 +128,7 @@ function App() {
           {importMessage && <div className="import-success"><span className="success-icon">✓</span><div><strong>Upload thành công</strong><small>{importMessage}</small></div></div>}
 
           <section className="section-card import-card">
-            <div className="section-title-row"><div><p className="eyebrow">DATA MANAGEMENT</p><h2>Season data</h2></div>{canImport && matches.length > 0 && <button className="text-button" onClick={resetImport}>Remove import</button>}</div>
+            <div className="section-title-row"><div><p className="eyebrow">DATA MANAGEMENT</p><h2>Season data</h2></div>{canImport && matches.length > 0 && <button className="text-button" onClick={resetImport}>Clear preview</button>}</div>
             {matches.length === 0 ? (
               canImport ? (
                 <button className="dropzone" onClick={() => inputRef.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleFile(event.dataTransfer.files[0]) }}>
