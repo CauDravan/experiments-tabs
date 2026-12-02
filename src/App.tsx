@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import Papa from 'papaparse'
+import { useAuth } from './auth/AuthProvider'
 
 type RoundKey = 'Round 1' | 'Round 2' | 'Round 3' | 'Round 4'
 type MatchRow = {
@@ -20,6 +21,8 @@ const rounds: RoundKey[] = ['Round 1', 'Round 2', 'Round 3', 'Round 4']
 const fields = ['idA','unitA','idB','unitB','winA','draw','winB','quantityA','quantityB','winner','status'] as const
 
 function App() {
+  const { role } = useAuth()
+  const canImport = role === 'admin'
   const inputRef = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState('')
   const [matches, setMatches] = useState<MatchRow[]>([])
@@ -91,8 +94,8 @@ function App() {
         <div className="content">
           <div className="page-heading">
             <div><p className="eyebrow">TABS · TOURNAMENT TRACKER</p><h1>{activeTab === 'overview' ? 'Tournament overview' : activeTab === 'tournament' ? 'Tournament' : activeTab === 'units' ? 'Units' : 'Elo rating'}</h1><p className="subtitle">Theo dõi hành trình tìm ra unit mạnh nhất trong TABS.</p></div>
-            <button className="primary-button" onClick={() => inputRef.current?.click()}>＋ Import CSV</button>
-            <input ref={inputRef} className="visually-hidden" type="file" accept=".csv,text/csv" onChange={(event) => handleFile(event.target.files?.[0])} />
+            {canImport && <button className="primary-button" onClick={() => inputRef.current?.click()}>＋ Import CSV</button>}
+            {canImport && <input ref={inputRef} className="visually-hidden" type="file" accept=".csv,text/csv" onChange={(event) => handleFile(event.target.files?.[0])} />}
           </div>
 
           <section className="stats-grid">
@@ -105,11 +108,15 @@ function App() {
           {error && <div className="error-banner">{error}</div>}
 
           <section className="section-card import-card">
-            <div className="section-title-row"><div><p className="eyebrow">DATA MANAGEMENT</p><h2>Season data</h2></div>{matches.length > 0 && <button className="text-button" onClick={resetImport}>Remove import</button>}</div>
+            <div className="section-title-row"><div><p className="eyebrow">DATA MANAGEMENT</p><h2>Season data</h2></div>{canImport && matches.length > 0 && <button className="text-button" onClick={resetImport}>Remove import</button>}</div>
             {matches.length === 0 ? (
-              <button className="dropzone" onClick={() => inputRef.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleFile(event.dataTransfer.files[0]) }}>
-                <span className="upload-icon">↑</span><strong>Drop your CSV file here</strong><span>or <u>browse files</u> to import results from Google Sheets</span><small>CSV only · Processed locally in your browser</small>
-              </button>
+              {canImport ? (
+                <button className="dropzone" onClick={() => inputRef.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); handleFile(event.dataTransfer.files[0]) }}>
+                  <span className="upload-icon">↑</span><strong>Drop your CSV file here</strong><span>or <u>browse files</u> to import results from Google Sheets</span><small>CSV only · Processed locally in this browser for now</small>
+                </button>
+              ) : (
+                <div className="empty-preview">Bạn đang có quyền Viewer. Chỉ Admin mới có thể import hoặc thay đổi dữ liệu.</div>
+              )}
             ) : (
               <div className="import-success"><span className="success-icon">✓</span><div><strong>{fileName}</strong><small>{matches.length} match records parsed successfully</small></div><span className="success-label">IMPORTED</span></div>
             )}
