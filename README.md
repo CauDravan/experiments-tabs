@@ -1,13 +1,40 @@
 # Experiments — TABS
 
-A local-first dashboard for the TABS Solo Unit Tournament.
+A React + TypeScript dashboard for the TABS Solo Unit Tournament.
+
+## Stack
+
+- React + TypeScript + Vite
+- Supabase Auth and Postgres
+- Vercel deployment
+- PapaParse for CSV parsing
 
 ## Getting started
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
+
+Fill in `.env.local` with the Supabase project URL and publishable key:
+
+```env
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+```
+
+Never put a Supabase service-role key in frontend environment variables or commit secrets.
+
+## Current implementation
+
+- Supabase email/password sign-in and sign-up.
+- New accounts receive the default `viewer` role through the database profile trigger.
+- Dashboard reads the user's role from `profiles`; only Admin sees CSV import controls.
+- RLS is the actual security boundary. Hiding controls in the UI is not a substitute for database policies.
+- CSV parsing currently happens locally in the browser. Persistent CSV upload and saving parsed records to Supabase are the next implementation step.
+- Round 4 is Full Round Robin: each Unit fights one Battle against every other Unit.
+- Elo is planned as Match-based and Round-batched; the K-factor policy is intentionally pending confirmation.
 
 ## Build
 
@@ -15,13 +42,3 @@ npm run dev
 npm run build
 npm run preview
 ```
-
-## Current scope
-
-- React + TypeScript + Vite.
-- Imports the Google Sheets CSV format with four side-by-side Round blocks and a two-row header.
-- CSV parsing happens locally in the browser; files are not uploaded to a server.
-- Initial dashboard with round breakdown and imported-record preview.
-- Round 4 is Full Round Robin with one Battle per pair.
-- Elo is planned as Match-based and Round-batched; the K-factor policy is intentionally pending confirmation.
-- No backend or cloud database in this first version.
