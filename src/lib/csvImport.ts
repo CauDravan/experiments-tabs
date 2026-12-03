@@ -67,7 +67,7 @@ export function parseTournamentCsv(csvText: string, knownUnits: Map<number, stri
       if (knownUnits.has(b) && knownUnits.get(b) !== values[3]) errors.push(`Dòng ${sourceRow}: tên Unit B không khớp ID ${b} (${values[3]}).`)
       if (winner !== null && winner !== a && winner !== b) errors.push(`Dòng ${sourceRow}: Winner phải là ID Unit A hoặc Unit B.`)
       if (!['normal', 'adjudicated'].includes(status)) errors.push(`Dòng ${sourceRow}: Status phải là normal hoặc adjudicated.`)
-      if (winA + draw + winB > 5) warnings.push(`Round ${roundIndex + 1}, dòng ${sourceRow}: tổng Battle là ${winA + draw + winB}, vượt 5.`)
+      if (winA + draw + winB > 5) errors.push(`Round ${roundIndex + 1}, dòng ${sourceRow}: BO5 không thể có quá 5 Battles (đang là ${winA + draw + winB}).`)
       allUnits.add(a); allUnits.add(b)
       matches.push({
         unit_a_id: a, unit_b_id: b, win_a: winA, draw, win_b: winB,
