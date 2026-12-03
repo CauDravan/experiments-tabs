@@ -35,7 +35,8 @@ Never put a Supabase service-role key in frontend environment variables or commi
 - CSV parsing currently happens locally in the browser. Persistent CSV upload and saving parsed records to Supabase are the next implementation step.
 - Round 4 is Full Round Robin: each Unit fights one Battle against every other Unit.
 - Elo is Match-based and Round-batched. Match records with `status = adjudicated` are excluded completely from Elo; the original Tournament result remains stored.
-- The K-factor policy still needs explicit confirmation before Elo ratings are treated as official.
+- The Supabase Elo RPC is implemented as a deterministic full rebuild and has passed a rollback-only Admin dry-run (186 rated matches, 1 excluded adjudicated match). The frontend is not yet connected to Elo results.
+- Elo uses the current candidate K-factor rule (K=32 while either Unit has fewer than 20 rated Matches, otherwise K=20). This policy still needs explicit confirmation before ratings are calculated officially.
 
 ## Build
 
