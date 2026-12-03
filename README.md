@@ -34,7 +34,8 @@ Never put a Supabase service-role key in frontend environment variables or commi
 - RLS is the actual security boundary. Hiding controls in the UI is not a substitute for database policies.
 - CSV parsing currently happens locally in the browser. Persistent CSV upload and saving parsed records to Supabase are the next implementation step.
 - Round 4 is Full Round Robin: each Unit fights one Battle against every other Unit.
-- Elo is planned as Match-based and Round-batched; the K-factor policy is intentionally pending confirmation.
+- Elo is Match-based and Round-batched. Match records with `status = adjudicated` are excluded completely from Elo; the original Tournament result remains stored.
+- The K-factor policy still needs explicit confirmation before Elo ratings are treated as official.
 
 ## Build
 
