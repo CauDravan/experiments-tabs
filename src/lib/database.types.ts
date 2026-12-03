@@ -494,6 +494,7 @@ export type Database = {
     Functions: {
       recalculate_match_elo: { Args: Record<PropertyKey, never>; Returns: Json }
       import_tabs_season: { Args: { p_file_name: string; p_rows: Json }; Returns: Json }
+      import_tabs_season_validated: { Args: { p_file_name: string; p_rows: Json }; Returns: Json }
     }
     Enums: {
       [_ in never]: never
