@@ -388,7 +388,7 @@ function App() {
                     <div className="history-list">{selectedUnitHistory.map((entry) => <div className="history-row" key={entry.id}><span>{entry.season?.name ?? seasons.find((season) => season.id === entry.season_id)?.name ?? 'Season'}</span><span>{entry.round?.name ?? 'Round'}</span><strong>{ratingText(entry.rating_after)}</strong><span className={entry.delta >= 0 ? 'delta-positive' : 'delta-negative'}>{entry.delta >= 0 ? '+' : ''}{ratingText(entry.delta)}</span></div>)}</div>
                   </> : <div className="empty-preview">Chưa có dữ liệu Elo history cho Unit này.</div>}
                   <div className="section-title-row"><div><p className="eyebrow">TITLE & ACHIEVEMENTS</p><h2>Competitive record</h2></div><span className="status-tag provisional">Pending confirmation</span></div>
-                  <p className="section-note">Title chưa được phong tự động. Achievement và Title chỉ được ghi nhận sau khi Admin xác nhận Final List cùng thứ hạng cuối Season. Dữ liệu lịch sử sẽ được hiển thị tại đây khi Title System được triển khai.</p>
+                  <p className="section-note">Các thành tích Tournament đã đạt được cần được lưu thành lịch sử riêng; Title hiện tại chưa được phong. Admin sẽ xác nhận Final List và thứ hạng cuối Season để xét cấp/nâng cấp Title. Elo không tự cấp Title.</p>
                 </section>}
                 <section className="section-card">
                 <div className="section-title-row"><div><p className="eyebrow">GLOBAL ROSTER · {units.length} UNITS</p><h2>All units</h2></div><input className="search-input" value={unitSearch} onChange={(event) => setUnitSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
