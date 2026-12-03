@@ -137,7 +137,7 @@ function App() {
         supabase.from('elo_history').select('id,unit_id,season_id,round_id,rating_before,rating_after,delta,total_rated_matches,created_at,season:seasons(name),round:rounds(name,round_number)').order('created_at', { ascending: true }),
         supabase.from('csv_imports').select('id,file_name,status,total_rows,valid_rows,error_rows,storage_path,created_at').eq('season_id', activeSeasonId).order('created_at', { ascending: false }),
         supabase.from('unresolved_records').select('id,import_id,round_number,source_row,reason,raw_data').eq('season_id', activeSeasonId).order('round_number').order('source_row'),
-        supabase.from('unit_titles').select('unit_id,title_code'),
+        (supabase as any).from('unit_titles').select('unit_id,title_code'),
       ])
       if (!alive) return
       const firstError = unitResult.error || seasonUnitResult.error || roundResult.error || ratingResult.error || historyResult.error || importResult.error || unresolvedResult.error || titleResult.error
