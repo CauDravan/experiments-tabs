@@ -118,8 +118,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     setAllTimeTitles((titleResult.data ?? []) as TitleRow[])
     setAllAchievements((achievementResult.data ?? []) as AchievementRow[])
     const savedRows = (placementResult.data ?? []) as PlacementRow[]
-    if (savedRows.length) setPlacements(savedRows)
-    else if (roundResult.data?.id) {
+    if (roundResult.data?.id) {
       const { data: matchRows, error: matchError } = await db.from('matches').select('unit_a_id,unit_b_id,win_a,draw,win_b,status').eq('round_id', roundResult.data.id)
       if (matchError) setError(matchError.message)
       else {
@@ -136,9 +135,13 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
         const pointRecord: Record<number, number> = {}
         for (const [unitId, score] of points) pointRecord[unitId] = score
         setRoundFourPoints(pointRecord)
-        setPlacements(ids.map((unit_id) => ({ unit_id, placement: rankFor(points.get(unit_id) ?? 0) })))
+        if (!savedRows.length) setPlacements(ids.map((unit_id) => ({ unit_id, placement: rankFor(points.get(unit_id) ?? 0) })))
       }
-    } else setPlacements([])
+    } else {
+      setRoundFourPoints({})
+      if (!savedRows.length) setPlacements([])
+    }
+    if (savedRows.length) setPlacements(savedRows)
     setLoading(false)
   }
 
