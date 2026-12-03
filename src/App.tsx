@@ -168,7 +168,7 @@ function App() {
       const { data: userData, error: userError } = await supabase.auth.getUser()
       if (userError || !userData.user) throw userError ?? new Error('Không xác định được tài khoản Admin.')
 
-      const safeName = csvFile.name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '_')
+      const safeName = csvFile.name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/\.csv$/i, '.csv')
       uploadedPath = `${userData.user.id}/${crypto.randomUUID()}-${safeName}`
       const { error: uploadError } = await supabase.storage.from('csv-imports').upload(uploadedPath, csvFile, {
         contentType: 'text/csv',
@@ -213,7 +213,7 @@ function App() {
     try {
       const { data: userData, error: userError } = await supabase.auth.getUser()
       if (userError || !userData.user) throw userError ?? new Error('Không xác định được tài khoản Admin.')
-      const safeName = file.name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '_')
+      const safeName = file.name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/\.csv$/i, '.csv')
       uploadedPath = `${userData.user.id}/${item.id}-${crypto.randomUUID()}-${safeName}`
       const { error: uploadError } = await supabase.storage.from('csv-imports').upload(uploadedPath, file, {
         contentType: 'text/csv',
