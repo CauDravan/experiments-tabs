@@ -57,3 +57,27 @@
 - [ ] No horizontal page overflow at 320px; tables may scroll within their own containers.
 - [x] Keyboard focus is visible and reduced-motion preference is respected in CSS.
 - [ ] `npm run build` passes and Vercel Preview is reviewed before merge.
+
+
+## Phase 2 — Linked navigation and detail views — 2026-12-03
+
+### Implemented on this branch
+- Clicking a Round in Overview opens Tournament and applies that Round filter.
+- Clicking a Match row in Overview/Tournament opens a Match detail panel. The panel explicitly defines one Match as up to five Battles (BO5), and displays the recorded score, draw count, Round, status, winner, advancement and source row.
+- Clicking a Unit in Units or Elo opens the Unit profile.
+- Unit profile shows current/peak Elo, rated Match count, W-D-L, and Elo history loaded from `elo_history` across Seasons.
+- Unit profile reserves a Title & Achievements section. It explicitly does not award a Title automatically; award workflow requires Admin confirmation of the Final List and final placement.
+- Existing Viewer/Admin model remains: Viewer read-only; Admin can import. No new management mutations are introduced in this UI pass.
+
+### Terminology
+- Battle = one individual battle.
+- Match = one head-to-head series of up to five Battles (BO5).
+- Round = a collection/stage of Matches.
+- Round 4 is Single Match Round Robin: every pair of Units meets in exactly one Match, and that Match is still BO5.
+- Therefore, the UI must not describe Round 4 as one Battle per pair.
+
+### Not yet implemented
+- Persistent Title and Achievement schema, historical award review, and Admin Final List confirmation flow.
+- Individual Battle-by-Battle replay/details: current Match record stores aggregate BO5 score, not a separate list of Battle records.
+- Additional Admin management actions beyond the existing CSV import/archive workflow.
+- Manual browser verification of the new interactions and Elo history relationship query.
