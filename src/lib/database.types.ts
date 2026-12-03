@@ -1,4 +1,4 @@
-export type Json =
+﻿export type Json =
   | string
   | number
   | boolean
@@ -55,6 +55,157 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "csv_imports_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      elo_history: {
+        Row: {
+          created_at: string
+          delta: number
+          draws_in_round: number
+          id: string
+          is_provisional: boolean
+          losses_in_round: number
+          model_version: string
+          rated_matches_in_round: number
+          rating_after: number
+          rating_before: number
+          round_id: string
+          season_id: string
+          total_rated_matches: number
+          unit_id: number
+          wins_in_round: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delta: number
+          draws_in_round?: number
+          id?: string
+          is_provisional: boolean
+          losses_in_round?: number
+          model_version?: string
+          rated_matches_in_round: number
+          rating_after: number
+          rating_before: number
+          round_id: string
+          season_id: string
+          total_rated_matches: number
+          unit_id: number
+          wins_in_round?: number
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          draws_in_round?: number
+          id?: string
+          is_provisional?: boolean
+          losses_in_round?: number
+          model_version?: string
+          rated_matches_in_round?: number
+          rating_after?: number
+          rating_before?: number
+          round_id?: string
+          season_id?: string
+          total_rated_matches?: number
+          unit_id?: number
+          wins_in_round?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "elo_history_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "elo_history_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "elo_history_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      elo_match_results: {
+        Row: {
+          actual_a: number
+          counted: boolean
+          created_at: string
+          delta_a: number
+          delta_b: number
+          exclusion_reason: string | null
+          expected_a: number
+          k_factor: number
+          match_id: string
+          model_version: string
+          rating_a_before: number
+          rating_b_before: number
+          round_id: string
+          season_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actual_a: number
+          counted: boolean
+          created_at?: string
+          delta_a: number
+          delta_b: number
+          exclusion_reason?: string | null
+          expected_a: number
+          k_factor: number
+          match_id: string
+          model_version?: string
+          rating_a_before: number
+          rating_b_before: number
+          round_id: string
+          season_id: string
+        }
+        Update: {
+          actual_a?: number
+          counted?: boolean
+          created_at?: string
+          delta_a?: number
+          delta_b?: number
+          exclusion_reason?: string | null
+          expected_a?: number
+          k_factor?: number
+          match_id?: string
+          model_version?: string
+          rating_a_before?: number
+          rating_b_before?: number
+          round_id?: string
+          season_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "elo_match_results_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "elo_match_results_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "elo_match_results_season_id_fkey"
             columns: ["season_id"]
             isOneToOne: false
             referencedRelation: "seasons"
@@ -266,6 +417,54 @@ export type Database = {
         }
         Relationships: []
       }
+      unit_ratings: {
+        Row: {
+          draws: number
+          is_provisional: boolean
+          losses: number
+          model_version: string
+          peak_rating: number
+          rated_matches: number
+          rating: number
+          unit_id: number
+          updated_at: string
+          wins: number
+        }
+        ComputedFields: never
+        Insert: {
+          draws?: number
+          is_provisional?: boolean
+          losses?: number
+          model_version?: string
+          peak_rating?: number
+          rated_matches?: number
+          rating?: number
+          unit_id: number
+          updated_at?: string
+          wins?: number
+        }
+        Update: {
+          draws?: number
+          is_provisional?: boolean
+          losses?: number
+          model_version?: string
+          peak_rating?: number
+          rated_matches?: number
+          rating?: number
+          unit_id?: number
+          updated_at?: string
+          wins?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_ratings_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: true
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       units: {
         Row: {
           created_at: string
@@ -293,7 +492,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      recalculate_match_elo: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       [_ in never]: never
