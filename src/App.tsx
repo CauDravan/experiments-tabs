@@ -164,7 +164,10 @@ function App() {
     try {
       const { data, error } = await supabase.rpc('import_tabs_season_validated', {
         p_file_name: csvFile.name,
-        p_rows: JSON.parse(JSON.stringify(csvPreview.rounds.map((round) => ({\n          ...round,\n          unresolved_records: csvPreview.unresolvedRecords.filter((record) => record.round_number === round.round_number),\n        })))), 
+        p_rows: JSON.parse(JSON.stringify(csvPreview.rounds.map((round) => ({
+          ...round,
+          unresolved_records: csvPreview.unresolvedRecords.filter((record) => record.round_number === round.round_number),
+        })))), 
       })
       if (error) throw error
       const result = data as { season_name?: string; matches?: number; units?: number; unresolved?: number }
@@ -342,7 +345,8 @@ function MatchTable({ matches, unitById, roundById, showRound = false }: {
       <td><strong>{unitById.get(match.unit_a_id) ?? 'Unknown Unit'}</strong><small className="sub-cell">ID {match.unit_a_id}{match.quantity_a ? ' · ×' + match.quantity_a : ''}</small></td>
       <td className="match-score">{match.win_a} – {match.draw} – {match.win_b}</td>
       <td><strong>{unitById.get(match.unit_b_id) ?? 'Unknown Unit'}</strong><small className="sub-cell">ID {match.unit_b_id}{match.quantity_b ? ' · ×' + match.quantity_b : ''}</small></td>
-      <td>{match.result === 0 ? `${unitById.get(match.unit_a_id) ?? 'Unit A'} wins` : match.result === 2 ? `${unitById.get(match.unit_b_id) ?? 'Unit B'} wins` : match.result === 1 ? 'Draw' : '—'}</td>\n      <td>{match.pass_id ? unitById.get(match.pass_id) ?? `Unit ${match.pass_id}` : 'No advancement'}</td>
+      <td>{match.result === 0 ? `${unitById.get(match.unit_a_id) ?? 'Unit A'} wins` : match.result === 2 ? `${unitById.get(match.unit_b_id) ?? 'Unit B'} wins` : match.result === 1 ? 'Draw' : '—'}</td>
+      <td>{match.pass_id ? unitById.get(match.pass_id) ?? `Unit ${match.pass_id}` : 'No advancement'}</td>
       <td><span className={match.status.toLowerCase() === 'adjudicated' ? 'status-tag adjudicated' : 'status-tag established'}>{match.status}</span></td>
     </tr>)}
   </tbody></table>{matches.length === 0 && <div className="empty-preview">Không có Match nào trong bộ lọc này.</div>}</div>
