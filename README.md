@@ -78,21 +78,6 @@ Never put a Supabase service-role key in frontend environment variables or commi
 - Import history provides per-import details, unresolved source rows, and Admin-only signed download links. Admin can attach the exact original CSV to older imports that do not yet have a Storage path.
 - Re-importing a previously imported file name is blocked.
 
-## Season 01 — Top 10 Elo
-
-| Rank | Unit | Rating | Rated Matches | W-D-L |
-| ---: | --- | ---: | ---: | --- |
-| 1 | Blowdarter | 1110.912468 | 14 | 11-0-3 |
-| 2 | Raptor | 1100.412754 | 14 | 10-0-4 |
-| 3 | Tree Giant | 1086.904581 | 14 | 10-0-4 |
-| 4 | Samurai Giant | 1082.011737 | 14 | 10-0-4 |
-| 5 | Jouster | 1081.453843 | 14 | 11-0-3 |
-| 6 | Ice Archer | 1070.095781 | 14 | 9-0-5 |
-| 7 | Chu Ko Nu | 1064.438548 | 14 | 9-0-5 |
-| 8 | Shadow Walker | 1045.236448 | 14 | 8-0-6 |
-| 9 | Ice Giant | 1031.979646 | 4 | 3-0-1 |
-| 10 | Tank | 1031.972867 | 4 | 3-0-1 |
-
 ## Build and preview
 
 ```bash
