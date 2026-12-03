@@ -1,11 +1,13 @@
 # Experiments — TABS
 
-A React + TypeScript dashboard for the TABS Solo Unit Tournament.
+A personal React + TypeScript dashboard for the TABS (Totally Accurate Battle Simulator) Solo Unit Tournament. It stores tournament data, tracks all-time Elo ratings, manages official Titles and Achievements, and provides an audit trail for Season CSV imports.
+
+The website is now in its **long-term operation phase**. TABS has reached **Season 05 (SS5)**, with **Season 10 (SS10)** as the long-term target. The immediate priority is continuing the experiments; website changes will be made when a real issue or need appears.
 
 ## Stack
 
 - React + TypeScript + Vite
-- Supabase Auth and Postgres
+- Supabase Auth, Postgres, Row Level Security (RLS), and private Storage
 - Vercel deployment
 - PapaParse for CSV parsing
 
@@ -26,21 +28,55 @@ VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
 
 Never put a Supabase service-role key in frontend environment variables or commit secrets.
 
-## Current implementation
+## Current functionality
+
+### Accounts and permissions
 
 - Supabase email/password sign-in and sign-up.
 - New accounts receive the default `viewer` role through the database profile trigger.
 - Viewer/Admin authorization is enforced by Supabase RLS; frontend role checks only control which UI actions are shown.
-- The dashboard reads Seasons, Units, Season participants, Rounds, Matches, Elo ratings, and CSV import history directly from Supabase.
+- Viewers can inspect tournament, unit, Elo, confirmed Title/Achievement, and import-history data.
+- Admin-only workflows include CSV import/archive and Season award review/confirmation.
+
+### Dashboard and tournament
+
+- The dashboard reads Seasons, Units, Season participants, Rounds, Matches, Elo ratings, award data, and CSV import history from Supabase.
 - Overview shows Season statistics, Round progress, leading Elo units, and Match records.
-- Tournament view supports filtering by Round and shows official Match outcomes, Unit names, quantities, winners, and adjudicated status.
+- Tournament view supports Round filtering and displays official Match outcomes, Unit names, quantities, winners, and adjudicated status.
+- Navigation connects Round summaries to filtered Tournament views and Match rows to Match detail.
+- **Terminology:** a Battle is one individual battle; a Match is a head-to-head series of up to five Battles (BO5); a Round is a stage containing Matches.
+- **Round 4 is Single Match Round Robin:** every pair of participating Units plays exactly one Match, and that Match can contain up to five Battles. It is not one Battle per pair.
+
+### Units, profiles, and Elo
+
 - Units view lists the global roster and Season participation with Elo summary; it supports searching by Unit name or ID.
-- Elo view shows the persisted leaderboard with Unit names, rating, rated Match count, W-D-L, peak rating, and provisional status. The UI is read-only; it does not expose the destructive full-rebuild Elo RPC.
-- CSV import history displays the source-file audit log. A complete Admin CSV import workflow that validates and writes Match records is still pending; the current historical CSV upload record does not imply a reusable import pipeline.
-- Round 4 is Single Battle Full Round Robin: each Unit fights every other participating Unit exactly once.
-- Elo is Match-based and Round-batched. Match records with `status = adjudicated` are excluded completely from Elo; the original Tournament result remains stored.
+- Unit profiles show current Elo, rated Matches, W-D-L, Peak Elo, Elo progression, Match history across Seasons, and official Titles/Achievements.
+- Elo progression is based on `elo_history` snapshots at the end of each Round, not individual Match points.
+- Match history combines tournament and Elo result data across all Seasons.
+- Elo leaderboard is **all-time**: ratings continue across Seasons and are not reset when the Season selector changes.
+- The Elo UI is read-only; it does not expose the destructive full-rebuild Elo RPC.
 - Confirmed K-factor policy: K=32 while either Unit has fewer than 20 rated Matches; K=20 only when both Units have at least 20 rated Matches.
-- **Season 01 Elo has been officially calculated and persisted in Supabase** using model `match-round-v2-k32-20`: 186 counted Matches, 1 excluded adjudicated Match, 139 Unit rating rows, 131 Units with at least one rated Match, and 242 Round-history rows. All counted Season 01 Matches used K=32.
+- Match records with `status = adjudicated` and `status = continue` are excluded from Elo; the original Tournament records remain stored. Void and other statuses follow the Elo engine's explicit eligibility rules.
+
+### Titles and Achievements
+
+- Supabase stores Season award reviews, Final List placements, permanent Achievements, current Titles, and Title history.
+- Admin can review the Final List, edit placements, add/remove Season participants, save a draft, and confirm a completed Season.
+- Viewer can read confirmed awards but cannot edit or confirm them.
+- Current Title rules: Top 1 = TM, Top 2 = FM, Top 3 = UM, remaining Final List = CM; a Unit holds one current highest Title.
+- Title upgrades only: CM → UM → FM → TM. Shared placements are allowed. Elo never grants a Title.
+- Historical awards are not inferred or auto-granted; Admin confirmation is required.
+
+### CSV import and archive
+
+- Admin-only import from the Imports tab; viewers can inspect import history but cannot upload or access private source files.
+- Accepts the four side-by-side Round blocks in the TABS CSV format (11 columns per Round).
+- Client preview validates headers, numeric fields, Unit IDs/names, Winner IDs, statuses, BO5 maximum, and Round 4 one-Match-per-pair round-robin coverage.
+- A PostgreSQL import RPC rechecks authorization and critical validation, then creates the next Season, four Rounds, Season participants, Match rows, and import audit row in one transaction.
+- Elo recalculation runs within the import transaction. If validation or Elo processing fails, the database transaction rolls back.
+- Original CSV bytes are stored in the private `csv-imports` Storage bucket. The validated import RPC records the object path in `csv_imports`; failed imports trigger best-effort object cleanup.
+- Import history provides per-import details, unresolved source rows, and Admin-only signed download links. Admin can attach the exact original CSV to older imports that do not yet have a Storage path.
+- Re-importing a previously imported file name is blocked.
 
 ## Season 01 — Top 10 Elo
 
@@ -57,22 +93,29 @@ Never put a Supabase service-role key in frontend environment variables or commi
 | 9 | Ice Giant | 1031.979646 | 4 | 3-0-1 |
 | 10 | Tank | 1031.972867 | 4 | 3-0-1 |
 
-## Build
+## Build and preview
 
 ```bash
 npm run build
 npm run preview
 ```
 
+## Long-term project status
 
-## Admin CSV import
+- Current experiment progress: **SS5**.
+- Long-term target: **SS10**.
+- The website is considered sufficiently useful for ongoing experiments; feature development is no longer the main activity.
+- Continue running experiments and return to website development when an issue or concrete need is discovered.
+- Keep changes focused, preserve historical Season data, and verify build plus Viewer/Admin permissions after relevant changes.
 
-- Admin-only import from the Imports tab; viewers see the import history but cannot upload.
-- Accepts the four-side-by-side Round blocks in the TABS CSV format (11 columns per Round).
-- Client preview validates headers, numeric fields, Unit IDs and names, Winner IDs, statuses, BO5 maximum of five Battles, and Round 4 one-match-per-pair round robin coverage.
-- A PostgreSQL security-definer RPC rechecks authorization and critical validation, then creates the next Season, four completed Rounds, Season participants, Match rows, and import audit row in one transaction.
-- The Elo recalculation runs within that transaction. If any validation or Elo step fails, the entire import rolls back.
-- Re-importing a previously imported file name is blocked.
-- Original CSV bytes are uploaded to the private `csv-imports` Storage bucket before the database import. The validated import RPC records the object path in the same database transaction; failed imports trigger a best-effort object cleanup.
-- Import history includes per-import details, unresolved source rows, and Admin-only signed download links. Previously imported rows without `storage_path` can be backfilled by attaching the exact original CSV.
-- Elo leaderboard is intentionally all-time: ratings continue across Seasons and are not reset when the Season selector changes.
+### Small UI polish backlog
+
+- [ ] Add a website favicon.
+- [ ] Review and complete metadata (page title, description, Open Graph metadata, and browser theme color as appropriate).
+- [ ] Adjust the FM Title color so it is more visually distinct from CM.
+
+These are minor polish items, not blockers for continuing the experiments.
+
+## Learning goals
+
+This is the first personal website built for a specific need with both a frontend and backend. Maintaining it is also a hands-on learning project covering frontend development, backend workflows, relational database design, authentication, authorization, data validation, deployment, and long-term maintenance.
