@@ -74,6 +74,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
   units: Unit[]
   role: string | null
 }) {
+  const [managementSeasonId, setManagementSeasonId] = useState(seasonId)
   const [review, setReview] = useState<Review | null>(null)
   const [placements, setPlacements] = useState<PlacementRow[]>([])
   const [allTimeTitles, setAllTimeTitles] = useState<TitleRow[]>([])
@@ -86,7 +87,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
-  const currentSeason = seasons.find((season) => season.id === seasonId)
+  const currentSeason = seasons.find((season) => season.id === managementSeasonId)
   const isAdmin = role === 'admin'
   const isConfirmed = review?.status === 'confirmed'
   const unitById = useMemo(() => new Map(units.map((unit) => [unit.id, unit.name])), [units])
@@ -94,17 +95,17 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
   const availableUnits = units.filter((unit) => seasonUnitIds.includes(unit.id) && !includedIds.has(unit.id))
 
   async function loadAwards() {
-    if (!supabase || !seasonId) return
+    if (!supabase || !managementSeasonId) return
     setLoading(true)
     setError('')
     const db = supabase as any
     const [reviewResult, placementResult, titleResult, achievementResult, roundResult, seasonUnitsResult] = await Promise.all([
-      db.from('season_award_reviews').select('season_id,status,notes,confirmed_at').eq('season_id', seasonId).maybeSingle(),
-      db.from('season_final_placements').select('unit_id,placement').eq('season_id', seasonId).order('placement'),
+      db.from('season_award_reviews').select('season_id,status,notes,confirmed_at').eq('season_id', managementSeasonId).maybeSingle(),
+      db.from('season_final_placements').select('unit_id,placement').eq('season_id', managementSeasonId).order('placement'),
       db.from('unit_titles').select('unit_id,title_code,achieved_season_id,achieved_placement,awarded_at,season:seasons(name)').order('awarded_at', { ascending: false }),
       db.from('unit_achievements').select('id,unit_id,season_id,achievement_code,placement,awarded_at,season:seasons(name),unit:units(name)').order('awarded_at', { ascending: false }),
-      db.from('rounds').select('id').eq('season_id', seasonId).eq('round_number', 4).maybeSingle(),
-      db.from('season_units').select('unit_id').eq('season_id', seasonId),
+      db.from('rounds').select('id').eq('season_id', managementSeasonId).eq('round_number', 4).maybeSingle(),
+      db.from('season_units').select('unit_id').eq('season_id', managementSeasonId),
     ])
     if (reviewResult.error || placementResult.error || titleResult.error || achievementResult.error || roundResult.error || seasonUnitsResult.error) {
       setError((reviewResult.error || placementResult.error || titleResult.error || achievementResult.error || roundResult.error || seasonUnitsResult.error).message)
@@ -145,10 +146,10 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     setLoading(false)
   }
 
-  useEffect(() => { void loadAwards() }, [seasonId])
+  useEffect(() => { void loadAwards() }, [managementSeasonId])
 
   async function saveDraft() {
-    if (!supabase || !isAdmin || !seasonId || isConfirmed) return false
+    if (!supabase || !isAdmin || !managementSeasonId || isConfirmed) return false
     if (!placements.length) { setError('Final List chưa có Unit nào.'); return false }
     if (placements.some((row) => !Number.isInteger(row.placement) || (row.placement ?? 0) < 1)) {
       setError('Hãy nhập thứ hạng hợp lệ (số nguyên từ 1 trở lên) cho tất cả Unit trong Final List.')
@@ -156,11 +157,11 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     }
     setSaving(true); setError(''); setMessage('')
     const db = supabase as any
-    const { error: reviewError } = await db.from('season_award_reviews').upsert({ season_id: seasonId, status: 'draft', notes }, { onConflict: 'season_id' })
+    const { error: reviewError } = await db.from('season_award_reviews').upsert({ season_id: managementSeasonId, status: 'draft', notes }, { onConflict: 'season_id' })
     if (reviewError) { setError(reviewError.message); setSaving(false); return false }
-    const { error: deleteError } = await db.from('season_final_placements').delete().eq('season_id', seasonId)
+    const { error: deleteError } = await db.from('season_final_placements').delete().eq('season_id', managementSeasonId)
     if (deleteError) { setError(deleteError.message); setSaving(false); return false }
-    const rows = placements.map((row) => ({ season_id: seasonId, unit_id: row.unit_id, placement: row.placement }))
+    const rows = placements.map((row) => ({ season_id: managementSeasonId, unit_id: row.unit_id, placement: row.placement }))
     const { error: insertError } = await db.from('season_final_placements').insert(rows)
     if (insertError) { setError(insertError.message); setSaving(false); return false }
     setMessage('Đã lưu bản nháp Final List và thứ hạng.')
@@ -174,7 +175,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     const ok = await saveDraft()
     if (!ok) return
     setSaving(true); setError(''); setMessage('')
-    const { data, error: confirmError } = await (supabase as any).rpc('confirm_season_awards', { p_season_id: seasonId, p_notes: notes || null })
+    const { data, error: confirmError } = await (supabase as any).rpc('confirm_season_awards', { p_season_id: managementSeasonId, p_notes: notes || null })
     if (confirmError) setError(confirmError.message)
     else {
       const result = data as { units_awarded?: number; titles_upgraded?: number }
@@ -202,6 +203,11 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
       {loading ? <div className="loading-panel">Đang tải Final List…</div> : error ? <div className="error-banner">{error}</div> : <>
         {review?.status === 'confirmed' ? <div className="import-notice">Season này đã được xác nhận ngày {review.confirmed_at ? new Date(review.confirmed_at).toLocaleString() : '—'}. Kết quả đã khóa để bảo vệ lịch sử danh hiệu.</div> : <div className="csv-warning">Final List được gợi ý từ các Unit xuất hiện trong Round 4. Placement ban đầu được tính theo tổng điểm Battle (Win = 1, Draw = 0,5, Loss = 0); các Unit đồng điểm tự động có shared placement. Admin vẫn cần rà soát danh sách, bổ sung Unit nhận Bye nếu thiếu và kiểm tra thứ hạng trước khi xác nhận.</div>}
         <div className="award-editor-toolbar">
+          <label className="field-label">Review Season
+            <select value={managementSeasonId} onChange={(event) => setManagementSeasonId(event.target.value)}>
+              {seasons.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}
+            </select>
+          </label>
           <label className="field-label">Add Unit to Final List
             <select value={addUnitId} onChange={(event) => setAddUnitId(event.target.value)} disabled={!isAdmin || isConfirmed || !availableUnits.length}>
               <option value="">Choose a Season Unit…</option>
