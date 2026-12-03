@@ -35,6 +35,20 @@ type Rating = {
   is_provisional: boolean
 }
 type EloHistory = { id: string; unit_id: number; season_id: string; round_id: string; rating_before: number; rating_after: number; delta: number; total_rated_matches: number; created_at: string; season?: { name: string } | null; round?: { name: string; round_number: number } | null }
+type UnitMatchHistory = {
+  id: string
+  round_id: string
+  unit_a_id: number
+  unit_b_id: number
+  win_a: number
+  draw: number
+  win_b: number
+  winner_unit_id: number | null
+  status: string
+  created_at: string
+  round: { id: string; name: string; round_number: number; season_id: string; season: { name: string } | null }
+  elo: { counted: boolean; delta_a: number; delta_b: number } | null
+}
 type CsvImport = {
   id: string
   file_name: string
@@ -63,6 +77,10 @@ function App() {
   const [eloHistory, setEloHistory] = useState<EloHistory[]>([])
   const [selectedUnitId, setSelectedUnitId] = useState<number | null>(null)
   const [selectedMatchId, setSelectedMatchId] = useState('')
+  const [unitMatchHistory, setUnitMatchHistory] = useState<UnitMatchHistory[]>([])
+  const [unitMatchHistoryLoading, setUnitMatchHistoryLoading] = useState(false)
+  const [unitMatchHistoryError, setUnitMatchHistoryError] = useState('')
+  const [activeChartPoint, setActiveChartPoint] = useState<number | null>(null)
   const [imports, setImports] = useState<CsvImport[]>([])
   const [unresolvedRecords, setUnresolvedRecords] = useState<UnresolvedRecord[]>([])
   const [selectedImportId, setSelectedImportId] = useState('')
@@ -155,6 +173,34 @@ function App() {
     return () => { alive = false }
   }, [seasonId])
 
+
+  useEffect(() => {
+    let alive = true
+    async function loadUnitMatchHistory() {
+      if (!selectedUnitId || !supabase) {
+        setUnitMatchHistory([])
+        setUnitMatchHistoryError('')
+        return
+      }
+      setUnitMatchHistoryLoading(true)
+      setUnitMatchHistoryError('')
+      const { data, error } = await supabase
+        .from('matches')
+        .select('id,round_id,unit_a_id,unit_b_id,win_a,draw,win_b,winner_unit_id,status,created_at,round:rounds!inner(id,name,round_number,season_id,season:seasons!inner(name)),elo:elo_match_results(counted,delta_a,delta_b)')
+        .or(`unit_a_id.eq.${selectedUnitId},unit_b_id.eq.${selectedUnitId}`)
+        .order('created_at', { ascending: false })
+      if (!alive) return
+      if (error) {
+        setUnitMatchHistoryError('Không thể tải Match History: ' + error.message)
+        setUnitMatchHistory([])
+      } else {
+        setUnitMatchHistory((data ?? []) as unknown as UnitMatchHistory[])
+      }
+      setUnitMatchHistoryLoading(false)
+    }
+    void loadUnitMatchHistory()
+    return () => { alive = false }
+  }, [selectedUnitId])
 
   async function inspectCsv(file: File | null) {
     setCsvFile(file); setCsvPreview(null); setImportMessage(''); setImportError('')
@@ -263,13 +309,16 @@ function App() {
   const selectedUnitHistory = selectedUnitId === null ? [] : eloHistory.filter((entry) => entry.unit_id === selectedUnitId)
   const selectedMatch = matches.find((match) => match.id === selectedMatchId) ?? null
   const historyValues = selectedUnitHistory.map((entry) => entry.rating_after)
-  const historyMin = historyValues.length ? Math.min(...historyValues) - 25 : 0
-  const historyMax = historyValues.length ? Math.max(...historyValues) + 25 : 1
-  const historyPoints = selectedUnitHistory.map((entry, index) => {
-    const x = selectedUnitHistory.length < 2 ? 300 : 24 + index * (552 / (selectedUnitHistory.length - 1))
-    const y = 156 - ((entry.rating_after - historyMin) / Math.max(1, historyMax - historyMin)) * 132
-    return `${x},${y}`
-  }).join(' ')
+  const historyMin = historyValues.length ? Math.floor((Math.min(...historyValues) - 25) / 50) * 50 : 0
+  const historyMax = historyValues.length ? Math.ceil((Math.max(...historyValues) + 25) / 50) * 50 : 1000
+  const historyRange = Math.max(50, historyMax - historyMin)
+  const historyChartPoints = selectedUnitHistory.map((entry, index) => {
+    const x = selectedUnitHistory.length < 2 ? 360 : 72 + index * (624 / (selectedUnitHistory.length - 1))
+    const y = 210 - ((entry.rating_after - historyMin) / historyRange) * 176
+    return { ...entry, x, y, index }
+  })
+  const historyPolyline = historyChartPoints.map((point) => `${point.x},${point.y}`).join(' ')
+  const historyYTicks = Array.from({ length: 5 }, (_, index) => historyMin + historyRange * (4 - index) / 4)
   const selectedImportUnresolved = unresolvedRecords.filter((record) => record.import_id === selectedImportId)
   const participants = seasonUnits.length
   const countedRatings = ratings.filter((rating) => rating.rated_matches > 0)
@@ -384,11 +433,52 @@ function App() {
                   </div>
                   <div className="section-title-row"><div><p className="eyebrow">ELO PROGRESSION</p><h2>Rating history across Seasons</h2></div><span className="muted-caption">{selectedUnitHistory.length} Round updates</span></div>
                   {selectedUnitHistory.length > 0 ? <>
-                    <div className="elo-chart"><svg viewBox="0 0 600 180" role="img" aria-label={`Elo history chart for ${selectedUnit.name}`}><line x1="24" y1="24" x2="576" y2="24" /><line x1="24" y1="90" x2="576" y2="90" /><line x1="24" y1="156" x2="576" y2="156" /><polyline points={historyPoints} /></svg><div className="chart-range"><span>{ratingText(historyMin + 25)}</span><span>{ratingText(historyMax - 25)}</span></div></div>
-                    <div className="history-list">{selectedUnitHistory.map((entry) => <div className="history-row" key={entry.id}><span>{entry.season?.name ?? seasons.find((season) => season.id === entry.season_id)?.name ?? 'Season'}</span><span>{entry.round?.name ?? 'Round'}</span><strong>{ratingText(entry.rating_after)}</strong><span className={entry.delta >= 0 ? 'delta-positive' : 'delta-negative'}>{entry.delta >= 0 ? '+' : ''}{ratingText(entry.delta)}</span></div>)}</div>
+                    <div className="elo-chart">
+                      <svg viewBox="0 0 720 270" role="img" aria-label={`Interactive Elo history chart for ${selectedUnit.name}`}>
+                        <text x="12" y="15" className="chart-axis-title">ELO</text>
+                        {historyYTicks.map((tick, index) => {
+                          const y = 34 + index * 44
+                          return <g key={index}><line x1="72" y1={y} x2="696" y2={y} className="chart-gridline" /><text x="62" y={y + 4} textAnchor="end" className="chart-axis-label">{Math.round(tick)}</text></g>
+                        })}
+                        <line x1="72" y1="34" x2="72" y2="210" className="chart-axis-line" />
+                        <line x1="72" y1="210" x2="696" y2="210" className="chart-axis-line" />
+                        {historyPolyline && <polyline points={historyPolyline} className="chart-line" />}
+                        {historyChartPoints.map((point) => <g key={point.id}>
+                          <circle cx={point.x} cy={point.y} r={activeChartPoint === point.index ? 7 : 4.5} className={activeChartPoint === point.index ? 'chart-point active' : 'chart-point'} tabIndex={0} role="button" aria-label={`${point.season?.name ?? 'Season'} ${point.round?.name ?? 'Round'}: Elo ${ratingText(point.rating_after)}, change ${point.delta >= 0 ? '+' : ''}${ratingText(point.delta)}`} onMouseEnter={() => setActiveChartPoint(point.index)} onMouseLeave={() => setActiveChartPoint(null)} onFocus={() => setActiveChartPoint(point.index)} onBlur={() => setActiveChartPoint(null)} onClick={() => { setRoundFilter(point.round_id); setSelectedUnitId(null); setActiveTab('tournament') }} />
+                          <title>{point.season?.name ?? 'Season'} · {point.round?.name ?? 'Round'} · {ratingText(point.rating_after)} Elo ({point.delta >= 0 ? '+' : ''}{ratingText(point.delta)})</title>
+                        </g>)}
+                        {historyChartPoints.length > 0 && <g className="chart-x-labels">
+                          {historyChartPoints.filter((_, index) => index === 0 || index === historyChartPoints.length - 1 || index % Math.ceil(historyChartPoints.length / 5) === 0).map((point) => <text key={point.id} x={point.x} y="236" textAnchor="middle" className="chart-axis-label">{(point.season?.name ?? 'S?').replace('Season ', 'S')} · R{point.round?.round_number ?? '?'}</text>)}
+                        </g>}
+                      </svg>
+                      {activeChartPoint !== null && historyChartPoints[activeChartPoint] && <div className="chart-tooltip">
+                        <strong>{historyChartPoints[activeChartPoint].season?.name ?? 'Season'} · {historyChartPoints[activeChartPoint].round?.name ?? 'Round'}</strong>
+                        <span>{ratingText(historyChartPoints[activeChartPoint].rating_before)} → {ratingText(historyChartPoints[activeChartPoint].rating_after)} Elo</span>
+                        <b className={historyChartPoints[activeChartPoint].delta >= 0 ? 'delta-positive' : 'delta-negative'}>{historyChartPoints[activeChartPoint].delta >= 0 ? '+' : ''}{ratingText(historyChartPoints[activeChartPoint].delta)}</b>
+                      </div>}
+                    </div>
+                    <div className="chart-legend"><span>Trục X: Season / Round</span><span>Trục Y: Elo</span><span>Chọn điểm để mở Round</span></div>
                   </> : <div className="empty-preview">Chưa có dữ liệu Elo history cho Unit này.</div>}
-                  <div className="section-title-row"><div><p className="eyebrow">TITLE & ACHIEVEMENTS</p><h2>Competitive record</h2></div><span className="status-tag provisional">Pending confirmation</span></div>
-                  <p className="section-note">Các thành tích Tournament đã đạt được cần được lưu thành lịch sử riêng; Title hiện tại chưa được phong. Admin sẽ xác nhận Final List và thứ hạng cuối Season để xét cấp/nâng cấp Title. Elo không tự cấp Title.</p>
+                  <div className="section-title-row"><div><p className="eyebrow">MATCH HISTORY</p><h2>Opponents across Seasons</h2></div><span className="muted-caption">{unitMatchHistory.length} Matches</span></div>
+                  {unitMatchHistoryLoading ? <div className="loading-panel">Đang tải lịch sử Match…</div> : unitMatchHistoryError ? <div className="error-banner">{unitMatchHistoryError}</div> : unitMatchHistory.length ? <div className="match-history-list">
+                    {unitMatchHistory.map((match) => {
+                      const isA = match.unit_a_id === selectedUnit.id
+                      const opponentId = isA ? match.unit_b_id : match.unit_a_id
+                      const opponentName = unitById.get(opponentId) ?? `Unit #${opponentId}`
+                      const ownScore = isA ? match.win_a : match.win_b
+                      const opponentScore = isA ? match.win_b : match.win_a
+                      const result = match.winner_unit_id === selectedUnit.id ? 'WIN' : match.winner_unit_id === opponentId ? 'LOSS' : ownScore === opponentScore ? 'DRAW' : 'UNDECIDED'
+                      const delta = match.elo?.counted ? (isA ? match.elo.delta_a : match.elo.delta_b) : null
+                      return <button type="button" className="match-history-item" key={match.id} onClick={() => { setSelectedMatchId(match.id); setSelectedUnitId(null); setRoundFilter(match.round_id); setActiveTab('tournament') }}>
+                        <span className={`match-result-mark ${result.toLowerCase()}`}>{result === 'WIN' ? 'W' : result === 'LOSS' ? 'L' : result === 'DRAW' ? 'D' : '—'}</span>
+                        <span className="match-history-opponent"><strong>{opponentName}</strong><small>{match.round.season?.name ?? 'Season'} · {match.round.name}</small></span>
+                        <span className="match-history-score">{ownScore} – {opponentScore}<small>BO5</small></span>
+                        <span className={delta === null ? 'match-history-elo muted-caption' : delta >= 0 ? 'match-history-elo delta-positive' : 'match-history-elo delta-negative'}>{delta === null ? 'Not rated' : `${delta >= 0 ? '+' : ''}${ratingText(delta)}`}</span>
+                      </button>
+                    })}
+                  </div> : <div className="empty-preview">Chưa có Match History cho Unit này.</div>}
+                  <div className="section-title-row"><div><p className="eyebrow">TITLES & ACHIEVEMENTS</p><h2>Competitive record</h2></div><span className="status-tag provisional">Awaiting official confirmation</span></div>
+                  <p className="section-note">Title chưa được phong tự động. Thành tích Tournament cần được lưu riêng và Admin xác nhận Final List cùng thứ hạng cuối Season trước khi cấp/nâng cấp Title. Elo không tự cấp Title.</p>
                 </section>}
                 <section className="section-card">
                 <div className="section-title-row"><div><p className="eyebrow">GLOBAL ROSTER · {units.length} UNITS</p><h2>All units</h2></div><input className="search-input" value={unitSearch} onChange={(event) => setUnitSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
