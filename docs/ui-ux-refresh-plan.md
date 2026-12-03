@@ -81,3 +81,25 @@
 - Individual Battle-by-Battle replay/details: current Match record stores aggregate BO5 score, not a separate list of Battle records.
 - Additional Admin management actions beyond the existing CSV import/archive workflow.
 - Manual browser verification of the new interactions and Elo history relationship query.
+
+
+## Phase 3 — Complete Unit Profile — 2026-12-03
+
+### Implemented
+- Unit Overview: current Elo, rated Match count, W-D-L, and peak Elo.
+- Elo Progression: interactive SVG chart with labelled X/Y axes, Elo tick marks, hover/focus tooltip, and clickable data points.
+- X axis represents chronological Season/Round update points; Y axis represents Elo rating.
+- Selecting a chart point opens Tournament at the corresponding historical Season and Round.
+- Match History: loads every Match involving the selected Unit across Seasons, with opponent, BO5 score, W/D/L result, Season/Round, and per-Match Elo change when the Elo result was counted.
+- Selecting a Match History row opens its original Season and Match detail in Tournament.
+- Titles & Achievements section remains clearly marked as awaiting official confirmation. No Title or Achievement is invented because persistent award records and Admin confirmation workflow are not present in the current schema.
+
+### Data sources and constraints
+- Elo chart uses `elo_history` (Round-level snapshots), not per-Match rating points.
+- Match History joins `matches`, `rounds`, `seasons`, and the one-to-one `elo_match_results` record.
+- Match score is the aggregate BO5 score stored in `matches`; individual Battle records are not available in the current schema.
+- Match History is all-time across Seasons and does not follow the global Season selector.
+
+### Verification
+- Vercel Preview build required after these commits.
+- Manual verification still required for cross-season RLS access, nested Supabase relationship query, tooltip keyboard behavior, and historical Match navigation.
