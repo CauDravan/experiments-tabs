@@ -103,3 +103,36 @@
 ### Verification
 - Vercel Preview build required after these commits.
 - Manual verification still required for cross-season RLS access, nested Supabase relationship query, tooltip keyboard behavior, and historical Match navigation.
+
+
+## Phase 4 — Title & Achievement System — 2026-12-03
+
+### Business rules implemented
+- Tournament placement awards: #1 TM — TABS Master; #2 FM — Faction Master; #3 UM — Unit Master; all other Final List Units CM — Candidate Master.
+- Progression: CM → UM → FM → TM. Each Unit has one current Title, never downgrades, and only upgrades when a higher Title is earned.
+- Achievements are separate permanent Season records: Champion, Runner-up, Third Place, Final List.
+- Elo never awards or changes Titles.
+- Shared placement is supported by assigning the same placement number to multiple Units. No automatic tie-breaker is applied.
+- No historical Season is auto-awarded. Admin must review and confirm each completed Season.
+
+### Database
+- Added `season_award_reviews` and `season_final_placements` for the Admin draft/review workflow.
+- Added `unit_achievements` for permanent Tournament achievements.
+- Added `unit_titles` for one current highest Title per Unit.
+- Added `unit_title_history` for per-Season award and upgrade audit.
+- Added `confirm_season_awards(uuid,text)` as a SECURITY INVOKER transaction that awards achievements, records title qualification, updates current Title only on upgrade, and locks the review as confirmed.
+- RLS enabled on all five tables. Authenticated users can read; only Admin can edit drafts or award records. Confirmed review placements are locked; Achievement and Title history are append-only.
+
+### UI
+- Added Titles navigation page visible to Viewer and Admin.
+- Admin can review the Final List for a selected Season, edit placement numbers, add/remove Season roster Units, save a draft, and confirm awards for completed Seasons.
+- Round 4 participants are prefilled as Final List candidates; Admin must verify the list and add any qualifying Bye Unit not represented in Round 4 Match records.
+- Viewer can view current Title holders and confirmed Tournament Achievements but cannot edit or confirm.
+- Unit Profile now loads Current Title, Title History, and Tournament Achievements.
+
+### Verification
+- Supabase migration applied successfully.
+- RLS enabled on all five new tables.
+- Confirmation RPC verified with an Admin-context dry-run inside a transaction and rolled back. The test returned one achievement and one Title upgrade; subsequent count query confirmed no review, placement, achievement, or Title rows persisted.
+- Vercel Preview build completed READY on `feature/ui-dark-esports`.
+- Still requires manual browser testing of Admin draft/confirmation and Viewer read-only behavior before any Season is actually awarded.
