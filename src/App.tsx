@@ -83,6 +83,8 @@ function App() {
   const [unitMatchHistory, setUnitMatchHistory] = useState<UnitMatchHistory[]>([])
   const [unitMatchHistoryLoading, setUnitMatchHistoryLoading] = useState(false)
   const [unitMatchHistoryError, setUnitMatchHistoryError] = useState('')
+  const [matchHistorySearch, setMatchHistorySearch] = useState('')
+  const [matchHistoryLimit, setMatchHistoryLimit] = useState(10)
   const [activeChartPoint, setActiveChartPoint] = useState<number | null>(null)
   const [imports, setImports] = useState<CsvImport[]>([])
   const [unresolvedRecords, setUnresolvedRecords] = useState<UnresolvedRecord[]>([])
@@ -178,6 +180,11 @@ function App() {
     return () => { alive = false }
   }, [seasonId])
 
+
+  useEffect(() => {
+    setMatchHistorySearch('')
+    setMatchHistoryLimit(10)
+  }, [selectedUnitId])
 
   useEffect(() => {
     let alive = true
@@ -475,8 +482,9 @@ function App() {
                     <div className="chart-legend"><span>Trục X: Season / Round</span><span>Trục Y: Elo</span><span>Chọn điểm để mở Round</span></div>
                   </> : <div className="empty-preview">Chưa có dữ liệu Elo history cho Unit này.</div>}
                   <div className="section-title-row"><div><p className="eyebrow">MATCH HISTORY</p><h2>Opponents across Seasons</h2></div><span className="muted-caption">{unitMatchHistory.length} Matches</span></div>
+                  <div className="match-history-toolbar"><input className="search-input" value={matchHistorySearch} onChange={(event) => { setMatchHistorySearch(event.target.value); setMatchHistoryLimit(10) }} placeholder="Search opponent…" aria-label="Search opponents in Match History" /></div>
                   {unitMatchHistoryLoading ? <div className="loading-panel">Đang tải lịch sử Match…</div> : unitMatchHistoryError ? <div className="error-banner">{unitMatchHistoryError}</div> : unitMatchHistory.length ? <div className="match-history-list">
-                    {unitMatchHistory.map((match) => {
+                    {unitMatchHistory.filter((match) => { const opponentId = match.unit_a_id === selectedUnit.id ? match.unit_b_id : match.unit_a_id; return (unitById.get(opponentId) ?? `Unit #${opponentId}`).toLowerCase().includes(matchHistorySearch.trim().toLowerCase()) }).slice(0, matchHistoryLimit).map((match) => {
                       const isA = match.unit_a_id === selectedUnit.id
                       const opponentId = isA ? match.unit_b_id : match.unit_a_id
                       const opponentName = unitById.get(opponentId) ?? `Unit #${opponentId}`
@@ -491,14 +499,15 @@ function App() {
                         <span className={delta === null ? 'match-history-elo muted-caption' : delta >= 0 ? 'match-history-elo delta-positive' : 'match-history-elo delta-negative'}>{delta === null ? 'Not rated' : `${delta >= 0 ? '+' : ''}${ratingText(delta)}`}</span>
                       </button>
                     })}
-                  </div> : <div className="empty-preview">Chưa có Match History cho Unit này.</div>}
+                    {(() => { const filteredCount = unitMatchHistory.filter((match) => { const opponentId = match.unit_a_id === selectedUnit.id ? match.unit_b_id : match.unit_a_id; return (unitById.get(opponentId) ?? `Unit #${opponentId}`).toLowerCase().includes(matchHistorySearch.trim().toLowerCase()) }).length; return <div className="match-history-pagination"><span className="muted-caption">Showing {Math.min(matchHistoryLimit, filteredCount)} of {filteredCount} matches</span>{matchHistoryLimit < filteredCount && <button type="button" className="secondary-button" onClick={() => setMatchHistoryLimit((current) => current + 10)}>Load 10 more</button>}</div> })()}
+                  </div> : <div className="empty-preview">{matchHistorySearch ? 'No opponents match your search.' : 'Chưa có Match History cho Unit này.'}</div>}
                   <div className="section-title-row"><div><p className="eyebrow">TITLES & ACHIEVEMENTS</p><h2>Competitive record</h2></div><span className="status-tag provisional">Awaiting official confirmation</span></div>
                   <UnitAwardsPanel unitId={selectedUnit.id} />
                 </section>}
                 <section className="section-card">
                 <div className="section-title-row"><div><p className="eyebrow">GLOBAL ROSTER · {units.length} UNITS</p><h2>All units</h2></div><input className="search-input" value={unitSearch} onChange={(event) => setUnitSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
                 <div className="table-wrap"><table><thead><tr><th>ID</th><th>UNIT</th><th>SEASON STATUS</th><th>ELO</th><th>MATCHES</th><th>W-D-L</th></tr></thead><tbody>
-                  {filteredUnits.map((unit) => { const rating = ratingById.get(unit.id); const participant = seasonUnits.find((entry) => entry.unit_id === unit.id); return <tr key={unit.id}><td>{unit.id}</td><td><button className="table-link" onClick={() => setSelectedUnitId(unit.id)}><strong>{unit.name}</strong> <TitleBadge code={titleByUnitId.get(unit.id)} /></button></td><td>{participant?.status ?? 'Not selected'}</td><td className="rating-cell">{rating ? ratingText(rating.rating) : '—'}</td><td>{rating?.rated_matches ?? 0}</td><td>{rating ? rating.wins + '-' + number(rating.draws) + '-' + rating.losses : '0-0-0'}</td></tr> })}
+                  {filteredUnits.map((unit) => { const rating = ratingById.get(unit.id); const participant = seasonUnits.find((entry) => entry.unit_id === unit.id); return <tr key={unit.id}><td>{unit.id}</td><td><button className="table-link" onClick={() => setSelectedUnitId(unit.id)}><span className="unit-name-line"><strong>{unit.name}</strong><TitleBadge code={titleByUnitId.get(unit.id)} /></span></button></td><td>{participant?.status ?? 'Not selected'}</td><td className="rating-cell">{rating ? ratingText(rating.rating) : '—'}</td><td>{rating?.rated_matches ?? 0}</td><td>{rating ? rating.wins + '-' + number(rating.draws) + '-' + rating.losses : '0-0-0'}</td></tr> })}
                 </tbody></table></div>
                 <div className="table-footnote">Showing {filteredUnits.length} of {units.length} units.</div>
                 </section>
@@ -510,7 +519,7 @@ function App() {
                 <div className="section-title-row"><div><p className="eyebrow">ALL-TIME · MATCH-BASED · ROUND UPDATE · v2</p><h2>Official Elo leaderboard</h2></div><input className="search-input" value={eloSearch} onChange={(event) => setEloSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
                 <p className="section-note">Đây là All-time Elo: rating được giữ liên tục giữa các Season, không reset khi đổi Season. Season selector chỉ lọc dữ liệu Tournament và Import; leaderboard luôn phản ánh rating tích lũy mới nhất. Starting Elo 1000. K = 32 nếu ít nhất một Unit chưa đủ 20 Match; K = 20 khi cả hai đã đủ 20 Match. Rating cập nhật đồng thời cuối mỗi Round. Adjudicated và Continue không được tính Elo.</p>
                 <div className="table-wrap"><table><thead><tr><th>RANK</th><th>UNIT</th><th>ELO</th><th>MATCHES</th><th>W-D-L</th><th>PEAK</th><th>STATUS</th></tr></thead><tbody>
-                  {filteredRatings.map((rating) => { const rank = ratings.findIndex((entry) => entry.unit_id === rating.unit_id) + 1; return <tr key={rating.unit_id}><td>{rank}</td><td><button className="table-link" onClick={() => { setSelectedUnitId(rating.unit_id); setActiveTab('units') }}><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong> <TitleBadge code={titleByUnitId.get(rating.unit_id)} /><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td><td>{ratingText(rating.peak_rating)}</td><td><span className={rating.is_provisional ? 'status-tag provisional' : 'status-tag established'}>{rating.is_provisional ? 'Provisional' : 'Established'}</span></td></tr> })}
+                  {filteredRatings.map((rating) => { const rank = ratings.findIndex((entry) => entry.unit_id === rating.unit_id) + 1; return <tr key={rating.unit_id}><td>{rank}</td><td><button className="table-link" onClick={() => { setSelectedUnitId(rating.unit_id); setActiveTab('units') }}><span className="unit-name-line"><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong><TitleBadge code={titleByUnitId.get(rating.unit_id)} /></span><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td><td>{ratingText(rating.peak_rating)}</td><td><span className={rating.is_provisional ? 'status-tag provisional' : 'status-tag established'}>{rating.is_provisional ? 'Provisional' : 'Established'}</span></td></tr> })}
                 </tbody></table></div>
                 <div className="table-footnote">Showing {filteredRatings.length} of {ratings.length} units. Chọn Unit để mở hồ sơ và Elo history xuyên Season.</div>
               </section>}
