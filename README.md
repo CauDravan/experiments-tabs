@@ -63,3 +63,14 @@ Never put a Supabase service-role key in frontend environment variables or commi
 npm run build
 npm run preview
 ```
+
+
+## Admin CSV import
+
+- Admin-only import from the Imports tab; viewers see the import history but cannot upload.
+- Accepts the four-side-by-side Round blocks in the TABS CSV format (11 columns per Round).
+- Client preview validates headers, numeric fields, Unit IDs and names, Winner IDs, statuses, BO5 maximum of five Battles, and Round 4 one-match-per-pair round robin coverage.
+- A PostgreSQL security-definer RPC rechecks authorization and critical validation, then creates the next Season, four completed Rounds, Season participants, Match rows, and import audit row in one transaction.
+- The Elo recalculation runs within that transaction. If any validation or Elo step fails, the entire import rolls back.
+- Re-importing a previously imported file name is blocked.
+- The original file bytes are not currently archived in Supabase Storage; only the file name and import audit metadata are recorded.
