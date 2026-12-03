@@ -409,3 +409,10 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 /* Compact title labels next to Unit names */
 .title-inline-badge { display: inline-grid; vertical-align: middle; margin-left: 5px; min-width: 29px; padding: 2px 5px; border-radius: 5px; font-size: 9px; line-height: 1.2; letter-spacing: .03em; }
 .table-link .title-inline-badge { transform: translateY(-1px); }
+
+/* Keep Unit name and official Title on one line in leaderboard tables. */
+.table-link { align-items: flex-start; }
+.unit-name-line { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+.unit-name-line .title-inline-badge { flex: 0 0 auto; margin: 0; }
+.scope-indicator { display: inline-flex; align-items: center; border: 1px solid #493765; background: #211832; color: #c7adff; border-radius: 9px; padding: 9px 12px; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+.season-selector { display: inline-flex; align-items: center; gap: 10px; }
