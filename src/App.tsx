@@ -34,7 +34,7 @@ type Rating = {
   peak_rating: number
   is_provisional: boolean
 }
-type EloHistory = { id: string; unit_id: number; season_id: string; round_id: string; rating_before: number; rating_after: number; delta: number; total_rated_matches: number; created_at: string }
+type EloHistory = { id: string; unit_id: number; season_id: string; round_id: string; rating_before: number; rating_after: number; delta: number; total_rated_matches: number; created_at: string; season?: { name: string } | null; round?: { name: string; round_number: number } | null }
 type CsvImport = {
   id: string
   file_name: string
@@ -113,7 +113,7 @@ function App() {
         supabase.from('season_units').select('unit_id,status').eq('season_id', activeSeasonId),
         supabase.from('rounds').select('id,round_number,name,format,status').eq('season_id', activeSeasonId).order('round_number'),
         supabase.from('unit_ratings').select('unit_id,rating,rated_matches,wins,draws,losses,peak_rating,is_provisional').order('rating', { ascending: false }),
-        supabase.from('elo_history').select('id,unit_id,season_id,round_id,rating_before,rating_after,delta,total_rated_matches,created_at').order('created_at', { ascending: true }),
+        supabase.from('elo_history').select('id,unit_id,season_id,round_id,rating_before,rating_after,delta,total_rated_matches,created_at,season:seasons(name),round:rounds(name,round_number)').order('created_at', { ascending: true }),
         supabase.from('csv_imports').select('id,file_name,status,total_rows,valid_rows,error_rows,storage_path,created_at').eq('season_id', activeSeasonId).order('created_at', { ascending: false }),
         supabase.from('unresolved_records').select('id,import_id,round_number,source_row,reason,raw_data').eq('season_id', activeSeasonId).order('round_number').order('source_row'),
       ])
@@ -262,6 +262,14 @@ function App() {
   const selectedUnitRating = selectedUnitId === null ? null : ratingById.get(selectedUnitId) ?? null
   const selectedUnitHistory = selectedUnitId === null ? [] : eloHistory.filter((entry) => entry.unit_id === selectedUnitId)
   const selectedMatch = matches.find((match) => match.id === selectedMatchId) ?? null
+  const historyValues = selectedUnitHistory.map((entry) => entry.rating_after)
+  const historyMin = historyValues.length ? Math.min(...historyValues) - 25 : 0
+  const historyMax = historyValues.length ? Math.max(...historyValues) + 25 : 1
+  const historyPoints = selectedUnitHistory.map((entry, index) => {
+    const x = selectedUnitHistory.length < 2 ? 300 : 24 + index * (552 / (selectedUnitHistory.length - 1))
+    const y = 156 - ((entry.rating_after - historyMin) / Math.max(1, historyMax - historyMin)) * 132
+    return `${x},${y}`
+  }).join(' ')
   const selectedImportUnresolved = unresolvedRecords.filter((record) => record.import_id === selectedImportId)
   const participants = seasonUnits.length
   const countedRatings = ratings.filter((rating) => rating.rated_matches > 0)
@@ -375,7 +383,10 @@ function App() {
                     <article className="stat-card"><span className="stat-label">PEAK ELO</span><strong>{selectedUnitRating ? ratingText(selectedUnitRating.peak_rating) : '—'}</strong><small>Highest recorded rating</small></article>
                   </div>
                   <div className="section-title-row"><div><p className="eyebrow">ELO PROGRESSION</p><h2>Rating history across Seasons</h2></div><span className="muted-caption">{selectedUnitHistory.length} Round updates</span></div>
-                  {selectedUnitHistory.length > 0 ? <div className="history-list">{selectedUnitHistory.map((entry) => <div className="history-row" key={entry.id}><span>{seasons.find((season) => season.id === entry.season_id)?.name ?? 'Season'}</span><span>{rounds.find((round) => round.id === entry.round_id)?.name ?? 'Round'}</span><strong>{ratingText(entry.rating_after)}</strong><span className={entry.delta >= 0 ? 'delta-positive' : 'delta-negative'}>{entry.delta >= 0 ? '+' : ''}{ratingText(entry.delta)}</span></div>)}</div> : <div className="empty-preview">Chưa có dữ liệu Elo history cho Unit này.</div>}
+                  {selectedUnitHistory.length > 0 ? <>
+                    <div className="elo-chart"><svg viewBox="0 0 600 180" role="img" aria-label={`Elo history chart for ${selectedUnit.name}`}><line x1="24" y1="24" x2="576" y2="24" /><line x1="24" y1="90" x2="576" y2="90" /><line x1="24" y1="156" x2="576" y2="156" /><polyline points={historyPoints} /></svg><div className="chart-range"><span>{ratingText(historyMin + 25)}</span><span>{ratingText(historyMax - 25)}</span></div></div>
+                    <div className="history-list">{selectedUnitHistory.map((entry) => <div className="history-row" key={entry.id}><span>{entry.season?.name ?? seasons.find((season) => season.id === entry.season_id)?.name ?? 'Season'}</span><span>{entry.round?.name ?? 'Round'}</span><strong>{ratingText(entry.rating_after)}</strong><span className={entry.delta >= 0 ? 'delta-positive' : 'delta-negative'}>{entry.delta >= 0 ? '+' : ''}{ratingText(entry.delta)}</span></div>)}</div>
+                  </> : <div className="empty-preview">Chưa có dữ liệu Elo history cho Unit này.</div>}
                   <div className="section-title-row"><div><p className="eyebrow">TITLE & ACHIEVEMENTS</p><h2>Competitive record</h2></div><span className="status-tag provisional">Pending confirmation</span></div>
                   <p className="section-note">Title chưa được phong tự động. Achievement và Title chỉ được ghi nhận sau khi Admin xác nhận Final List cùng thứ hạng cuối Season. Dữ liệu lịch sử sẽ được hiển thị tại đây khi Title System được triển khai.</p>
                 </section>}
