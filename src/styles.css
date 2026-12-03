@@ -117,3 +117,31 @@ footer{padding:25px 2px 5px;color:#a4a4aa;font-size:10px}footer span{float:right
   .round-row{gap:9px}
   .round-count{width:42px}
 }
+
+
+/* Supabase-backed dashboard additions */
+.season-selector{display:flex;align-items:center;gap:9px;font-size:9px;letter-spacing:1px;font-weight:700;color:#999aa3}
+.season-selector select,.filter-select{border:1px solid #e9e7e2;border-radius:8px;background:#fff;color:#555762;padding:8px 10px;font:600 11px 'DM Sans',sans-serif;outline:none}
+.season-selector select:focus,.filter-select:focus,.search-input:focus{border-color:#8d84c5;box-shadow:0 0 0 3px #8d84c51c}
+.live-indicator{display:inline-flex;align-items:center;gap:7px;padding:8px 10px;border-radius:20px;background:#eef7f0;color:#57966e;font-size:9px;letter-spacing:.9px;font-weight:700}
+.live-indicator i{width:6px;height:6px;border-radius:50%;background:#69b486}
+.loading-panel{padding:34px 20px;text-align:center;background:#fff;border:1px solid #eeede8;border-radius:12px;color:#858690;font-size:12px}
+.search-input{width:min(260px,42vw);border:1px solid #e9e7e2;border-radius:8px;background:#fff;padding:9px 11px;font:400 11px 'DM Sans',sans-serif;color:#555762;outline:none}
+.section-note{margin:-5px 0 17px;color:#888a94;font-size:11px;line-height:1.65}
+.sub-cell{display:block;color:#a4a5ad;font-size:9px;margin-top:3px}
+.rating-cell{font-variant-numeric:tabular-nums;font-weight:700;color:#51488f}
+.match-score{font-variant-numeric:tabular-nums;font-weight:700;color:#51488f;letter-spacing:.3px}
+.status-tag{display:inline-block;border-radius:20px;padding:4px 7px;font-size:9px;font-weight:700;letter-spacing:.2px;text-transform:capitalize;background:#eff7f1;color:#57966e}
+.status-tag.provisional{background:#f4f0ff;color:#7668b2}
+.status-tag.adjudicated{background:#fff3e8;color:#b77b4e}
+.status-tag.established{background:#eff7f1;color:#57966e}
+.table-footnote{padding-top:12px;color:#a1a2aa;font-size:10px}
+@media(max-width:620px){
+  .season-selector{font-size:8px;gap:5px}
+  .season-selector select{max-width:125px;padding:7px}
+  .live-indicator{font-size:8px;padding:7px}
+  .section-title-row{gap:10px;align-items:flex-start;flex-wrap:wrap}
+  .search-input{width:100%;max-width:none}
+  .round-row{gap:9px}
+  .round-count{width:42px}
+}
