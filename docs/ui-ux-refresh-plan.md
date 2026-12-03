@@ -1,0 +1,59 @@
+# TABS UI/UX Refresh — Dark Esports
+
+## Design decision
+- Theme: Dark
+- Direction: Esports / competitive game analytics
+- Accent: Purple / lavender
+- Visual tone: confident, focused, premium; dense data remains readable.
+- Keep the current React + TypeScript + Vite + Supabase architecture and all existing business logic.
+
+## Design tokens
+- App background: `#0B0A12`
+- Main surface: `#12101C`
+- Raised surface: `#191526`
+- Borders: `#2A233B`
+- Primary accent: `#9B75FF`
+- Accent highlight: `#B69AFF`
+- Muted text: `#938BA7`
+- Positive status: `#65D6A0`
+- Typography: Space Grotesk for headings, DM Sans for interface/body.
+
+## Principles
+1. Preserve all existing Supabase queries, RLS assumptions, import validation, Elo rules, and Viewer/Admin capabilities.
+2. Use purple for navigation, selected states, rating emphasis, and primary actions—not every surface.
+3. Maintain high contrast for data tables and clear status colors for provisional, established, adjudicated, warning, and error states.
+4. Keep dense tournament data horizontally scrollable on small screens.
+5. Replace the narrow mobile sidebar with a fixed bottom navigation.
+6. Add visible keyboard focus and reduced-motion support.
+7. Do not introduce fake data, new database requirements, or decorative imagery that competes with the stats.
+
+## Implementation phases
+### Phase 1 — Foundation (this branch)
+- [x] Record the visual direction and token palette.
+- [x] Add a dedicated theme stylesheet as additive overrides.
+- [x] Load the theme after the existing component stylesheet.
+- [x] Update browser theme color and description.
+- [ ] Run TypeScript and production build.
+- [ ] Verify auth, Viewer/Admin, imports, tables, empty/error/loading states.
+
+### Phase 2 — Dashboard polish
+- [ ] Refine overview hierarchy and highlight current Season context.
+- [ ] Improve top Elo presentation and recent Match preview.
+- [ ] Add clearer round progress and status legends where useful.
+
+### Phase 3 — Data views
+- [ ] Improve Tournament filters and match result readability.
+- [ ] Improve Units and Elo leaderboard scanning, sorting affordances, and responsive table behavior.
+- [ ] Improve Imports preview, validation feedback, archive actions, and detail panel.
+
+### Phase 4 — Unit profile and system expansion
+- [ ] Build Unit detail pages with rating history chart and match history.
+- [ ] Add Title System presentation only after its data model and award workflow are implemented.
+
+## Acceptance checklist
+- [ ] No changes to database writes or Elo calculations as part of visual refresh.
+- [ ] Viewer cannot see or invoke Admin-only import actions.
+- [ ] Admin import, attach, download, and details remain functional.
+- [ ] No horizontal page overflow at 320px; tables may scroll within their own containers.
+- [ ] Keyboard focus is visible and reduced-motion preference is respected.
+- [ ] `npm run build` passes and Vercel Preview is reviewed before merge.
