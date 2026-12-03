@@ -156,9 +156,9 @@ function App() {
     if (!supabase || !csvFile || !csvPreview || csvPreview.errors.length || role !== 'admin') return
     setImporting(true); setImportError(''); setImportMessage('')
     try {
-      const { data, error } = await supabase.rpc('import_tabs_season', {
+      const { data, error } = await supabase.rpc('import_tabs_season_validated', {
         p_file_name: csvFile.name,
-        p_rows: csvPreview.rounds,
+        p_rows: JSON.parse(JSON.stringify(csvPreview.rounds)),
       })
       if (error) throw error
       const result = data as { season_name?: string; matches?: number; units?: number }
