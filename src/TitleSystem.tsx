@@ -78,6 +78,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
   const [placements, setPlacements] = useState<PlacementRow[]>([])
   const [allTimeTitles, setAllTimeTitles] = useState<TitleRow[]>([])
   const [seasonUnitIds, setSeasonUnitIds] = useState<number[]>([])
+  const [roundFourPoints, setRoundFourPoints] = useState<Record<number, number>>({})
   const [allAchievements, setAllAchievements] = useState<AchievementRow[]>([])
   const [addUnitId, setAddUnitId] = useState('')
   const [notes, setNotes] = useState('')
@@ -119,12 +120,23 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     const savedRows = (placementResult.data ?? []) as PlacementRow[]
     if (savedRows.length) setPlacements(savedRows)
     else if (roundResult.data?.id) {
-      const { data: matchRows, error: matchError } = await db.from('matches').select('unit_a_id,unit_b_id').eq('round_id', roundResult.data.id)
+      const { data: matchRows, error: matchError } = await db.from('matches').select('unit_a_id,unit_b_id,win_a,draw,win_b,status').eq('round_id', roundResult.data.id)
       if (matchError) setError(matchError.message)
       else {
-        const typedMatches = (matchRows ?? []) as { unit_a_id: number; unit_b_id: number }[]
-        const ids: number[] = [...new Set(typedMatches.flatMap((match) => [match.unit_a_id, match.unit_b_id]))]
-        setPlacements(ids.map((unit_id) => ({ unit_id, placement: null })))
+        const typedMatches = (matchRows ?? []) as { unit_a_id: number; unit_b_id: number; win_a: number; draw: number; win_b: number; status: string }[]
+        const points = new Map<number, number>()
+        for (const match of typedMatches) {
+          if (['void', 'pending', 'continue'].includes(match.status.toLowerCase())) continue
+          points.set(match.unit_a_id, (points.get(match.unit_a_id) ?? 0) + match.win_a + match.draw * 0.5)
+          points.set(match.unit_b_id, (points.get(match.unit_b_id) ?? 0) + match.win_b + match.draw * 0.5)
+        }
+        const ids = [...points.keys()]
+        const sortedScores = [...points.values()].sort((a, b) => b - a)
+        const rankFor = (score: number) => 1 + sortedScores.filter((other) => other > score).length
+        const pointRecord: Record<number, number> = {}
+        for (const [unitId, score] of points) pointRecord[unitId] = score
+        setRoundFourPoints(pointRecord)
+        setPlacements(ids.map((unit_id) => ({ unit_id, placement: rankFor(points.get(unit_id) ?? 0) })))
       }
     } else setPlacements([])
     setLoading(false)
@@ -185,7 +197,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     <section className="section-card">
       <div className="section-title-row"><div><p className="eyebrow">ADMIN WORKFLOW</p><h2>Review Season Final List</h2></div><span className="muted-caption">{currentSeason?.name ?? 'No Season selected'} · {currentSeason?.status ?? ''}</span></div>
       {loading ? <div className="loading-panel">Đang tải Final List…</div> : error ? <div className="error-banner">{error}</div> : <>
-        {review?.status === 'confirmed' ? <div className="import-notice">Season này đã được xác nhận ngày {review.confirmed_at ? new Date(review.confirmed_at).toLocaleString() : '—'}. Kết quả đã khóa để bảo vệ lịch sử danh hiệu.</div> : <div className="csv-warning">Danh sách được gợi ý từ các Unit xuất hiện trong Match Round 4. Admin cần kiểm tra lại, bổ sung Unit nhận Bye nếu có, loại Unit không thuộc Final List và nhập placement. Shared placement được phép.</div>}
+        {review?.status === 'confirmed' ? <div className="import-notice">Season này đã được xác nhận ngày {review.confirmed_at ? new Date(review.confirmed_at).toLocaleString() : '—'}. Kết quả đã khóa để bảo vệ lịch sử danh hiệu.</div> : <div className="csv-warning">Final List được gợi ý từ các Unit xuất hiện trong Round 4. Placement ban đầu được tính theo tổng điểm Battle (Win = 1, Draw = 0,5, Loss = 0); các Unit đồng điểm tự động có shared placement. Admin vẫn cần rà soát danh sách, bổ sung Unit nhận Bye nếu thiếu và kiểm tra thứ hạng trước khi xác nhận.</div>}
         <div className="award-editor-toolbar">
           <label className="field-label">Add Unit to Final List
             <select value={addUnitId} onChange={(event) => setAddUnitId(event.target.value)} disabled={!isAdmin || isConfirmed || !availableUnits.length}>
@@ -195,8 +207,8 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
           </label>
           <button className="secondary-button" disabled={!isAdmin || isConfirmed || !addUnitId} onClick={() => { setPlacements((rows) => [...rows, { unit_id: Number(addUnitId), placement: null }]); setAddUnitId('') }}>Add Unit</button>
         </div>
-        <div className="table-wrap"><table><thead><tr><th>UNIT</th><th>PLACEMENT</th><th>AWARD</th>{isAdmin && !isConfirmed && <th />}</tr></thead><tbody>
-          {placements.slice().sort((a,b) => (a.placement ?? 9999) - (b.placement ?? 9999) || a.unit_id - b.unit_id).map((row) => <tr key={row.unit_id}><td><strong>{unitById.get(row.unit_id) ?? `Unit #${row.unit_id}`}</strong><small className="sub-cell">ID {row.unit_id}</small></td><td>{isAdmin && !isConfirmed ? <input className="placement-input" type="number" min="1" step="1" value={row.placement ?? ''} placeholder="#" onChange={(event) => updatePlacement(row.unit_id, event.target.value)} /> : row.placement ? `#${row.placement}` : '—'}</td><td>{row.placement === null ? 'Pending' : row.placement === 1 ? 'TM · TABS Master' : row.placement === 2 ? 'FM · Faction Master' : row.placement === 3 ? 'UM · Unit Master' : 'CM · Candidate Master'}</td>{isAdmin && !isConfirmed && <td><button className="text-button danger-text" onClick={() => setPlacements((rows) => rows.filter((entry) => entry.unit_id !== row.unit_id))}>Remove</button></td>}</tr>)}
+        <div className="table-wrap"><table><thead><tr><th>UNIT</th><th>R4 POINTS</th><th>PLACEMENT</th><th>AWARD</th>{isAdmin && !isConfirmed && <th />}</tr></thead><tbody>
+          {placements.slice().sort((a,b) => (a.placement ?? 9999) - (b.placement ?? 9999) || a.unit_id - b.unit_id).map((row) => <tr key={row.unit_id}><td><strong>{unitById.get(row.unit_id) ?? `Unit #${row.unit_id}`}</strong><small className="sub-cell">ID {row.unit_id}</small></td><td>{roundFourPoints[row.unit_id] === undefined ? '—' : roundFourPoints[row.unit_id].toFixed(1)}</td><td>{isAdmin && !isConfirmed ? <input className="placement-input" type="number" min="1" step="1" value={row.placement ?? ''} placeholder="#" onChange={(event) => updatePlacement(row.unit_id, event.target.value)} /> : row.placement ? `#${row.placement}` : '—'}</td><td>{row.placement === null ? 'Pending' : row.placement === 1 ? 'TM · TABS Master' : row.placement === 2 ? 'FM · Faction Master' : row.placement === 3 ? 'UM · Unit Master' : 'CM · Candidate Master'}</td>{isAdmin && !isConfirmed && <td><button className="text-button danger-text" onClick={() => setPlacements((rows) => rows.filter((entry) => entry.unit_id !== row.unit_id))}>Remove</button></td>}</tr>)}
         </tbody></table></div>
         {!placements.length && <div className="empty-preview">Không tìm thấy Match Round 4 để gợi ý Final List. Bạn có thể thêm Unit thủ công.</div>}
         <label className="field-label award-notes-label">Admin notes<textarea value={notes} onChange={(event) => setNotes(event.target.value)} disabled={!isAdmin || isConfirmed} placeholder="Ghi chú xác nhận, shared placements hoặc trường hợp Bye…" rows={2}/></label>
