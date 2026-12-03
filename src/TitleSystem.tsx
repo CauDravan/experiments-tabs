@@ -77,6 +77,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
   const [review, setReview] = useState<Review | null>(null)
   const [placements, setPlacements] = useState<PlacementRow[]>([])
   const [allTimeTitles, setAllTimeTitles] = useState<TitleRow[]>([])
+  const [seasonUnitIds, setSeasonUnitIds] = useState<number[]>([])
   const [allAchievements, setAllAchievements] = useState<AchievementRow[]>([])
   const [addUnitId, setAddUnitId] = useState('')
   const [notes, setNotes] = useState('')
@@ -89,25 +90,27 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
   const isConfirmed = review?.status === 'confirmed'
   const unitById = useMemo(() => new Map(units.map((unit) => [unit.id, unit.name])), [units])
   const includedIds = useMemo(() => new Set(placements.map((row) => row.unit_id)), [placements])
-  const availableUnits = units.filter((unit) => !includedIds.has(unit.id))
+  const availableUnits = units.filter((unit) => seasonUnitIds.includes(unit.id) && !includedIds.has(unit.id))
 
   async function loadAwards() {
     if (!supabase || !seasonId) return
     setLoading(true)
     setError('')
     const db = supabase as any
-    const [reviewResult, placementResult, titleResult, achievementResult, roundResult] = await Promise.all([
+    const [reviewResult, placementResult, titleResult, achievementResult, roundResult, seasonUnitsResult] = await Promise.all([
       db.from('season_award_reviews').select('season_id,status,notes,confirmed_at').eq('season_id', seasonId).maybeSingle(),
       db.from('season_final_placements').select('unit_id,placement').eq('season_id', seasonId).order('placement'),
       db.from('unit_titles').select('unit_id,title_code,achieved_season_id,achieved_placement,awarded_at,season:seasons(name)').order('awarded_at', { ascending: false }),
       db.from('unit_achievements').select('id,unit_id,season_id,achievement_code,placement,awarded_at,season:seasons(name),unit:units(name)').order('awarded_at', { ascending: false }),
       db.from('rounds').select('id').eq('season_id', seasonId).eq('round_number', 4).maybeSingle(),
+      db.from('season_units').select('unit_id').eq('season_id', seasonId),
     ])
-    if (reviewResult.error || placementResult.error || titleResult.error || achievementResult.error || roundResult.error) {
-      setError((reviewResult.error || placementResult.error || titleResult.error || achievementResult.error || roundResult.error).message)
+    if (reviewResult.error || placementResult.error || titleResult.error || achievementResult.error || roundResult.error || seasonUnitsResult.error) {
+      setError((reviewResult.error || placementResult.error || titleResult.error || achievementResult.error || roundResult.error || seasonUnitsResult.error).message)
       setLoading(false)
       return
     }
+    setSeasonUnitIds((seasonUnitsResult.data ?? []).map((row: { unit_id: number }) => row.unit_id))
     const reviewData = reviewResult.data as Review | null
     setReview(reviewData)
     setNotes(reviewData?.notes ?? '')
