@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
+import { useAuth } from './auth/AuthProvider'
+import { parseTournamentCsv, type CsvPreview } from './lib/csvImport'
 
 type Season = { id: string; name: string; season_number: number; status: string }
 type Unit = { id: number; name: string }
@@ -59,6 +61,12 @@ function App() {
   const [unitSearch, setUnitSearch] = useState('')
   const [eloSearch, setEloSearch] = useState('')
   const [roundFilter, setRoundFilter] = useState('all')
+  const { role } = useAuth()
+  const [csvFile, setCsvFile] = useState<File | null>(null)
+  const [csvPreview, setCsvPreview] = useState<CsvPreview | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [importMessage, setImportMessage] = useState('')
+  const [importError, setImportError] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -132,6 +140,35 @@ function App() {
     void load()
     return () => { alive = false }
   }, [seasonId])
+
+
+  async function inspectCsv(file: File | null) {
+    setCsvFile(file); setCsvPreview(null); setImportMessage(''); setImportError('')
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.csv')) { setImportError('Chỉ chấp nhận tệp .csv.'); return }
+    if (file.size > 5 * 1024 * 1024) { setImportError('Tệp CSV không được vượt quá 5 MB.'); return }
+    const text = await file.text()
+    const preview = parseTournamentCsv(text, new Map(units.map((unit) => [unit.id, unit.name])))
+    setCsvPreview(preview)
+  }
+
+  async function submitCsvImport() {
+    if (!supabase || !csvFile || !csvPreview || csvPreview.errors.length || role !== 'admin') return
+    setImporting(true); setImportError(''); setImportMessage('')
+    try {
+      const { data, error } = await supabase.rpc('import_tabs_season', {
+        p_file_name: csvFile.name,
+        p_rows: csvPreview.rounds,
+      })
+      if (error) throw error
+      const result = data as { season_name?: string; matches?: number; units?: number }
+      setImportMessage(`Đã nhập ${result.season_name ?? 'Season mới'}: ${result.matches ?? csvPreview.totalMatches} Match, ${result.units ?? csvPreview.units} Unit. Elo đã được cập nhật.`)
+      setCsvFile(null); setCsvPreview(null)
+      window.setTimeout(() => window.location.reload(), 1200)
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Import thất bại.')
+    } finally { setImporting(false) }
+  }
 
   const unitById = useMemo(() => new Map(units.map((unit) => [unit.id, unit.name])), [units])
   const ratingById = useMemo(() => new Map(ratings.map((rating) => [rating.unit_id, rating])), [ratings])
@@ -234,7 +271,7 @@ function App() {
                 <div className="section-title-row"><div><p className="eyebrow">OFFICIAL TOURNAMENT DATA</p><h2>All match records</h2></div>
                   <select className="filter-select" value={roundFilter} onChange={(event) => setRoundFilter(event.target.value)}><option value="all">All rounds</option>{rounds.map((round) => <option key={round.id} value={round.id}>{round.name}</option>)}</select>
                 </div>
-                <p className="section-note">Round 1–3 sử dụng BO5. Round 4 là Full Round Robin, mỗi cặp chỉ có một Battle. Kết quả adjudicated được giữ trong Tournament nhưng không tính Elo.</p>
+                <p className="section-note">Round 1–3 sử dụng BO5. Round 4 là Full Round Robin: mỗi cặp có một Match BO5. Kết quả adjudicated được giữ trong Tournament nhưng không tính Elo.</p>
                 <MatchTable matches={filteredMatches} unitById={unitById} roundById={roundById} showRound />
               </section>}
 
@@ -257,7 +294,22 @@ function App() {
 
               {activeTab === 'imports' && <section className="section-card">
                 <div className="section-title-row"><div><p className="eyebrow">SOURCE FILES & AUDIT LOG</p><h2>CSV import history</h2></div><span className="muted-caption">{imports.length} imports</span></div>
-                <p className="section-note">Các bản CSV gốc và nhật ký import được lưu để đối chiếu. Việc upload file không tự thay đổi kết quả Tournament đã lưu.</p>
+                <p className="section-note">Admin chỉ cần chọn file CSV theo mẫu TABS. Hệ thống tự đọc 4 Round, kiểm tra Unit và cặp đấu, sau đó tạo Season mới và cập nhật Elo trong một transaction.</p>
+                {role === 'admin' ? <div className="csv-import-panel">
+                  <label className="csv-dropzone">
+                    <input type="file" accept=".csv,text/csv" onChange={(event) => void inspectCsv(event.target.files?.[0] ?? null)} />
+                    <strong>{csvFile ? csvFile.name : 'Chọn tệp CSV Season'}</strong>
+                    <span>{csvFile ? `${(csvFile.size / 1024).toFixed(1)} KB · Nhấn để thay file` : 'Chỉ nhận .csv · tối đa 5 MB'}</span>
+                  </label>
+                  {importError && <div className="error-banner">{importError}</div>}
+                  {importMessage && <div className="import-notice">{importMessage}</div>}
+                  {csvPreview && <div className="csv-preview">
+                    <div className="csv-preview-stats"><span><strong>{csvPreview.rounds.length}</strong> Rounds</span><span><strong>{csvPreview.totalMatches}</strong> Matches</span><span><strong>{csvPreview.units}</strong> Units</span></div>
+                    {csvPreview.errors.length > 0 ? <div className="csv-validation-errors"><strong>Không thể import — cần sửa {csvPreview.errors.length} lỗi:</strong>{csvPreview.errors.slice(0, 12).map((message, index) => <p key={index}>{message}</p>)}{csvPreview.errors.length > 12 && <small>…và {csvPreview.errors.length - 12} lỗi khác</small>}</div> : <div className="import-notice">Kiểm tra cấu trúc và dữ liệu cơ bản thành công. Có thể import.</div>}
+                    {csvPreview.warnings.length > 0 && <div className="csv-warning"><strong>{csvPreview.warnings.length} cảnh báo:</strong> {csvPreview.warnings.slice(0, 3).join(' · ')}{csvPreview.warnings.length > 3 ? ' …' : ''}</div>}
+                    <button className="primary-button" disabled={!!csvPreview.errors.length || importing} onClick={() => void submitCsvImport()}>{importing ? 'Đang import…' : 'Import và tạo Season mới'}</button>
+                  </div>}
+                </div> : <div className="empty-preview">Chỉ Admin mới có quyền import CSV. Tài khoản hiện tại là Viewer.</div>}
                 {imports.length ? <div className="table-wrap"><table><thead><tr><th>FILE</th><th>STATUS</th><th>TOTAL</th><th>VALID</th><th>ERRORS</th><th>IMPORTED AT</th></tr></thead><tbody>
                   {imports.map((item) => <tr key={item.id}><td><strong>{item.file_name}</strong></td><td><span className="status-tag established">{item.status}</span></td><td>{item.total_rows}</td><td>{item.valid_rows}</td><td>{item.error_rows}</td><td>{new Date(item.created_at).toLocaleString()}</td></tr>)}
                 </tbody></table></div> : <div className="empty-preview">Chưa có lịch sử import cho Season này.</div>}
