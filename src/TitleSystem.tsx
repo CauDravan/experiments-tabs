@@ -122,7 +122,8 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
       const { data: matchRows, error: matchError } = await db.from('matches').select('unit_a_id,unit_b_id').eq('round_id', roundResult.data.id)
       if (matchError) setError(matchError.message)
       else {
-        const ids = [...new Set((matchRows ?? []).flatMap((match: { unit_a_id: number; unit_b_id: number }) => [match.unit_a_id, match.unit_b_id]))]
+        const typedMatches = (matchRows ?? []) as { unit_a_id: number; unit_b_id: number }[]
+        const ids: number[] = [...new Set(typedMatches.flatMap((match) => [match.unit_a_id, match.unit_b_id]))]
         setPlacements(ids.map((unit_id) => ({ unit_id, placement: null })))
       }
     } else setPlacements([])
