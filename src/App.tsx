@@ -375,15 +375,22 @@ function App() {
       <section className="main-panel">
         <header className="topbar">
           <div className="breadcrumb">Experiments <span>/</span> TABS</div>
-          <label className="season-selector">SEASON
+          {['overview', 'tournament', 'units'].includes(activeTab) && <label className="season-selector">SEASON
             <select value={seasonId} onChange={(event) => setSeasonId(event.target.value)}>
               {seasons.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}
             </select>
-          </label>
+          </label>}
+          {activeTab === 'imports' && <label className="season-selector">TARGET SEASON
+            <select value={seasonId} onChange={(event) => setSeasonId(event.target.value)}>
+              {seasons.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}
+            </select>
+          </label>}
+          {activeTab === 'elo' && <span className="scope-indicator">ALL SEASONS</span>}
+          {activeTab === 'titles' && <span className="scope-indicator">GLOBAL RECORDS</span>}
         </header>
         <div className="content">
           <div className="page-heading">
-            <div><p className="eyebrow">TABS · TOURNAMENT TRACKER</p><h1>{pageTitle[activeTab]}</h1><p className="subtitle">{currentSeason ? currentSeason.name + ' · ' + currentSeason.status : 'Theo dõi hành trình tìm ra unit mạnh nhất trong TABS.'}</p></div>
+            <div><p className="eyebrow">TABS · TOURNAMENT TRACKER</p><h1>{pageTitle[activeTab]}</h1><p className="subtitle">{['overview', 'tournament', 'units'].includes(activeTab) ? (currentSeason ? currentSeason.name + ' · ' + currentSeason.status + ' · Season data' : 'Season-specific data') : activeTab === 'elo' ? 'All-time ratings and history across every Season' : activeTab === 'titles' ? 'Current official Titles and achievements across all Seasons' : (currentSeason ? 'Import destination · ' + currentSeason.name : 'Choose a target Season for imports')}</p></div>
             <span className="live-indicator"><i /> SUPABASE DATA</span>
           </div>
 
@@ -413,7 +420,7 @@ function App() {
                 <section className="section-card">
                   <div className="section-title-row"><div><p className="eyebrow">MATCH-BASED · ROUND UPDATE</p><h2>Top Elo units</h2></div><button className="text-button" onClick={() => setActiveTab('elo')}>View leaderboard →</button></div>
                   <div className="table-wrap"><table><thead><tr><th>RANK</th><th>UNIT</th><th>RATING</th><th>MATCHES</th><th>W-D-L</th></tr></thead><tbody>
-                    {ratings.slice(0, 5).map((rating, index) => <tr key={rating.unit_id}><td>{index + 1}</td><td><button className="table-link" onClick={() => { setSelectedUnitId(rating.unit_id); setActiveTab('units') }}><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong> <TitleBadge code={titleByUnitId.get(rating.unit_id)} /><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td></tr>)}
+                    {ratings.slice(0, 5).map((rating, index) => <tr key={rating.unit_id}><td>{index + 1}</td><td><button className="table-link" onClick={() => { setSelectedUnitId(rating.unit_id); setActiveTab('units') }}><span className="unit-name-line"><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong><TitleBadge code={titleByUnitId.get(rating.unit_id)} /></span><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td></tr>)}
                   </tbody></table></div>
                 </section>
                 <section className="section-card">
