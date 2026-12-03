@@ -479,7 +479,7 @@ function App() {
                       const delta = match.elo?.counted ? (isA ? match.elo.delta_a : match.elo.delta_b) : null
                       return <button type="button" className="match-history-item" key={match.id} onClick={() => { setSeasonId(match.round.season_id); setSelectedMatchId(match.id); setSelectedUnitId(null); setRoundFilter(match.round_id); setActiveTab('tournament') }}>
                         <span className={`match-result-mark ${result.toLowerCase()}`}>{result === 'WIN' ? 'W' : result === 'LOSS' ? 'L' : result === 'DRAW' ? 'D' : '—'}</span>
-                        <span className="match-history-opponent"><strong>{opponentName}</strong><small>{match.round.season?.name ?? 'Season'} · {match.round.name}</small></span>
+                        <span className="match-history-opponent"><strong>{opponentName} <TitleBadge code={titleByUnitId.get(opponentId)} /></strong><small>{match.round.season?.name ?? 'Season'} · {match.round.name}</small></span>
                         <span className="match-history-score">{ownScore} – {opponentScore}<small>BO5</small></span>
                         <span className={delta === null ? 'match-history-elo muted-caption' : delta >= 0 ? 'match-history-elo delta-positive' : 'match-history-elo delta-negative'}>{delta === null ? 'Not rated' : `${delta >= 0 ? '+' : ''}${ratingText(delta)}`}</span>
                       </button>
