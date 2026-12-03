@@ -6,6 +6,7 @@ import { TitleManagement, UnitAwardsPanel } from './TitleSystem'
 
 type Season = { id: string; name: string; season_number: number; status: string }
 type Unit = { id: number; name: string }
+type CurrentTitle = { unit_id: number; title_code: 'CM' | 'UM' | 'FM' | 'TM' }
 type SeasonUnit = { unit_id: number; status: string }
 type Round = { id: string; round_number: number; name: string; format: string | null; status: string }
 type Match = {
@@ -71,6 +72,7 @@ function App() {
   const [seasons, setSeasons] = useState<Season[]>([])
   const [seasonId, setSeasonId] = useState('')
   const [units, setUnits] = useState<Unit[]>([])
+  const [unitTitles, setUnitTitles] = useState<CurrentTitle[]>([])
   const [seasonUnits, setSeasonUnits] = useState<SeasonUnit[]>([])
   const [rounds, setRounds] = useState<Round[]>([])
   const [matches, setMatches] = useState<Match[]>([])
@@ -127,7 +129,7 @@ function App() {
         return
       }
 
-      const [unitResult, seasonUnitResult, roundResult, ratingResult, historyResult, importResult, unresolvedResult] = await Promise.all([
+      const [unitResult, seasonUnitResult, roundResult, ratingResult, historyResult, importResult, unresolvedResult, titleResult] = await Promise.all([
         supabase.from('units').select('id,name').order('name'),
         supabase.from('season_units').select('unit_id,status').eq('season_id', activeSeasonId),
         supabase.from('rounds').select('id,round_number,name,format,status').eq('season_id', activeSeasonId).order('round_number'),
@@ -135,9 +137,10 @@ function App() {
         supabase.from('elo_history').select('id,unit_id,season_id,round_id,rating_before,rating_after,delta,total_rated_matches,created_at,season:seasons(name),round:rounds(name,round_number)').order('created_at', { ascending: true }),
         supabase.from('csv_imports').select('id,file_name,status,total_rows,valid_rows,error_rows,storage_path,created_at').eq('season_id', activeSeasonId).order('created_at', { ascending: false }),
         supabase.from('unresolved_records').select('id,import_id,round_number,source_row,reason,raw_data').eq('season_id', activeSeasonId).order('round_number').order('source_row'),
+        supabase.from('unit_titles').select('unit_id,title_code'),
       ])
       if (!alive) return
-      const firstError = unitResult.error || seasonUnitResult.error || roundResult.error || ratingResult.error || historyResult.error || importResult.error || unresolvedResult.error
+      const firstError = unitResult.error || seasonUnitResult.error || roundResult.error || ratingResult.error || historyResult.error || importResult.error || unresolvedResult.error || titleResult.error
       if (firstError) {
         setError('Không thể tải dữ liệu Season: ' + firstError.message)
         setLoading(false)
@@ -161,6 +164,7 @@ function App() {
         matchData = (data ?? []) as Match[]
       }
       setUnits((unitResult.data ?? []) as Unit[])
+      setUnitTitles((titleResult.data ?? []) as CurrentTitle[])
       setSeasonUnits((seasonUnitResult.data ?? []) as SeasonUnit[])
       setRounds(roundData)
       setMatches(matchData)
@@ -302,6 +306,7 @@ function App() {
 
   const unitById = useMemo(() => new Map(units.map((unit) => [unit.id, unit.name])), [units])
   const ratingById = useMemo(() => new Map(ratings.map((rating) => [rating.unit_id, rating])), [ratings])
+  const titleByUnitId = useMemo(() => new Map(unitTitles.map((title) => [title.unit_id, title.title_code])), [unitTitles])
   const roundById = useMemo(() => new Map(rounds.map((round) => [round.id, round])), [rounds])
   const currentSeason = seasons.find((season) => season.id === seasonId)
   const selectedImport = imports.find((item) => item.id === selectedImportId) ?? null
@@ -385,12 +390,12 @@ function App() {
           {error && <div className="error-banner">{error}</div>}
           {loading ? <div className="loading-panel">Đang đồng bộ dữ liệu từ Supabase…</div> : !error && !currentSeason ? <div className="empty-preview">Chưa có Season nào trong database.</div> : (
             <>
-              <section className="stats-grid">
+              {activeTab === 'overview' && <section className="stats-grid">
                 <article className="stat-card"><span className="stat-icon lavender">♜</span><span className="stat-label">MATCHES</span><strong>{matches.length}</strong><small>Official records in this season</small></article>
                 <article className="stat-card"><span className="stat-icon mint">◫</span><span className="stat-label">ROUNDS COMPLETED</span><strong>{rounds.filter((round) => round.status === 'completed').length}/{rounds.length}</strong><small>Season progress</small></article>
                 <article className="stat-card"><span className="stat-icon peach">♟</span><span className="stat-label">SEASON UNITS</span><strong>{participants}</strong><small>{units.length} units in global roster</small></article>
                 <article className="stat-card"><span className="stat-icon sky">◎</span><span className="stat-label">ALL-TIME RATED MATCHES</span><strong>{ratedMatchCount}</strong><small>Continuous Elo across Seasons</small></article>
-              </section>
+              </section>}
 
               {activeTab === 'overview' && <>
                 <section className="section-card">
@@ -408,12 +413,12 @@ function App() {
                 <section className="section-card">
                   <div className="section-title-row"><div><p className="eyebrow">MATCH-BASED · ROUND UPDATE</p><h2>Top Elo units</h2></div><button className="text-button" onClick={() => setActiveTab('elo')}>View leaderboard →</button></div>
                   <div className="table-wrap"><table><thead><tr><th>RANK</th><th>UNIT</th><th>RATING</th><th>MATCHES</th><th>W-D-L</th></tr></thead><tbody>
-                    {ratings.slice(0, 5).map((rating, index) => <tr key={rating.unit_id}><td>{index + 1}</td><td><button className="table-link" onClick={() => { setSelectedUnitId(rating.unit_id); setActiveTab('units') }}><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td></tr>)}
+                    {ratings.slice(0, 5).map((rating, index) => <tr key={rating.unit_id}><td>{index + 1}</td><td><button className="table-link" onClick={() => { setSelectedUnitId(rating.unit_id); setActiveTab('units') }}><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong> <TitleBadge code={titleByUnitId.get(rating.unit_id)} /><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td></tr>)}
                   </tbody></table></div>
                 </section>
                 <section className="section-card">
                   <div className="section-title-row"><div><p className="eyebrow">RECENT ACTIVITY</p><h2>Match records preview</h2></div><button className="text-button" onClick={() => setActiveTab('tournament')}>All matches →</button></div>
-                  <MatchTable matches={matches.slice(0, 6)} unitById={unitById} onSelect={(match) => setSelectedMatchId(match.id)} />
+                  <MatchTable matches={matches.slice(0, 6)} unitById={unitById} titleByUnitId={titleByUnitId} onSelect={(match) => setSelectedMatchId(match.id)} />
                 </section>
               </>}
 
@@ -422,12 +427,12 @@ function App() {
                   <select className="filter-select" value={roundFilter} onChange={(event) => setRoundFilter(event.target.value)}><option value="all">All rounds</option>{rounds.map((round) => <option key={round.id} value={round.id}>{round.name}</option>)}</select>
                 </div>
                 <p className="section-note">Round 1–3 sử dụng BO5. Round 4 là Full Round Robin: mỗi cặp có một Match BO5. Kết quả adjudicated được giữ trong Tournament nhưng không tính Elo.</p>
-                <MatchTable matches={filteredMatches} unitById={unitById} roundById={roundById} showRound onSelect={(match) => setSelectedMatchId(match.id)} />
+                <MatchTable matches={filteredMatches} unitById={unitById} titleByUnitId={titleByUnitId} roundById={roundById} showRound onSelect={(match) => setSelectedMatchId(match.id)} />
               </section>}
 
               {activeTab === 'units' && <>
                 {selectedUnit && <section className="section-card detail-card">
-                  <div className="section-title-row"><div><p className="eyebrow">UNIT PROFILE · ID {selectedUnit.id}</p><h2>{selectedUnit.name}</h2></div><button className="text-button" onClick={() => setSelectedUnitId(null)}>Close profile ×</button></div>
+                  <div className="section-title-row"><div><p className="eyebrow">UNIT PROFILE · ID {selectedUnit.id}</p><h2>{selectedUnit.name} <TitleBadge code={titleByUnitId.get(selectedUnit.id)} /></h2></div><button className="text-button" onClick={() => setSelectedUnitId(null)}>Close profile ×</button></div>
                   <div className="stats-grid profile-stats">
                     <article className="stat-card"><span className="stat-label">CURRENT ELO</span><strong>{selectedUnitRating ? ratingText(selectedUnitRating.rating) : '1000.00'}</strong><small>{selectedUnitRating?.is_provisional ? 'Provisional' : 'All-time rating'}</small></article>
                     <article className="stat-card"><span className="stat-label">MATCHES</span><strong>{selectedUnitRating?.rated_matches ?? 0}</strong><small>Rated Matches</small></article>
@@ -486,7 +491,7 @@ function App() {
                 <section className="section-card">
                 <div className="section-title-row"><div><p className="eyebrow">GLOBAL ROSTER · {units.length} UNITS</p><h2>All units</h2></div><input className="search-input" value={unitSearch} onChange={(event) => setUnitSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
                 <div className="table-wrap"><table><thead><tr><th>ID</th><th>UNIT</th><th>SEASON STATUS</th><th>ELO</th><th>MATCHES</th><th>W-D-L</th></tr></thead><tbody>
-                  {filteredUnits.map((unit) => { const rating = ratingById.get(unit.id); const participant = seasonUnits.find((entry) => entry.unit_id === unit.id); return <tr key={unit.id}><td>{unit.id}</td><td><button className="table-link" onClick={() => setSelectedUnitId(unit.id)}><strong>{unit.name}</strong></button></td><td>{participant?.status ?? 'Not selected'}</td><td className="rating-cell">{rating ? ratingText(rating.rating) : '—'}</td><td>{rating?.rated_matches ?? 0}</td><td>{rating ? rating.wins + '-' + number(rating.draws) + '-' + rating.losses : '0-0-0'}</td></tr> })}
+                  {filteredUnits.map((unit) => { const rating = ratingById.get(unit.id); const participant = seasonUnits.find((entry) => entry.unit_id === unit.id); return <tr key={unit.id}><td>{unit.id}</td><td><button className="table-link" onClick={() => setSelectedUnitId(unit.id)}><strong>{unit.name}</strong> <TitleBadge code={titleByUnitId.get(unit.id)} /></button></td><td>{participant?.status ?? 'Not selected'}</td><td className="rating-cell">{rating ? ratingText(rating.rating) : '—'}</td><td>{rating?.rated_matches ?? 0}</td><td>{rating ? rating.wins + '-' + number(rating.draws) + '-' + rating.losses : '0-0-0'}</td></tr> })}
                 </tbody></table></div>
                 <div className="table-footnote">Showing {filteredUnits.length} of {units.length} units.</div>
                 </section>
@@ -498,14 +503,14 @@ function App() {
                 <div className="section-title-row"><div><p className="eyebrow">ALL-TIME · MATCH-BASED · ROUND UPDATE · v2</p><h2>Official Elo leaderboard</h2></div><input className="search-input" value={eloSearch} onChange={(event) => setEloSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
                 <p className="section-note">Đây là All-time Elo: rating được giữ liên tục giữa các Season, không reset khi đổi Season. Season selector chỉ lọc dữ liệu Tournament và Import; leaderboard luôn phản ánh rating tích lũy mới nhất. Starting Elo 1000. K = 32 nếu ít nhất một Unit chưa đủ 20 Match; K = 20 khi cả hai đã đủ 20 Match. Rating cập nhật đồng thời cuối mỗi Round. Adjudicated và Continue không được tính Elo.</p>
                 <div className="table-wrap"><table><thead><tr><th>RANK</th><th>UNIT</th><th>ELO</th><th>MATCHES</th><th>W-D-L</th><th>PEAK</th><th>STATUS</th></tr></thead><tbody>
-                  {filteredRatings.map((rating) => { const rank = ratings.findIndex((entry) => entry.unit_id === rating.unit_id) + 1; return <tr key={rating.unit_id}><td>{rank}</td><td><button className="table-link" onClick={() => { setSelectedUnitId(rating.unit_id); setActiveTab('units') }}><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td><td>{ratingText(rating.peak_rating)}</td><td><span className={rating.is_provisional ? 'status-tag provisional' : 'status-tag established'}>{rating.is_provisional ? 'Provisional' : 'Established'}</span></td></tr> })}
+                  {filteredRatings.map((rating) => { const rank = ratings.findIndex((entry) => entry.unit_id === rating.unit_id) + 1; return <tr key={rating.unit_id}><td>{rank}</td><td><button className="table-link" onClick={() => { setSelectedUnitId(rating.unit_id); setActiveTab('units') }}><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong> <TitleBadge code={titleByUnitId.get(rating.unit_id)} /><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td><td>{ratingText(rating.peak_rating)}</td><td><span className={rating.is_provisional ? 'status-tag provisional' : 'status-tag established'}>{rating.is_provisional ? 'Provisional' : 'Established'}</span></td></tr> })}
                 </tbody></table></div>
                 <div className="table-footnote">Showing {filteredRatings.length} of {ratings.length} units. Chọn Unit để mở hồ sơ và Elo history xuyên Season.</div>
               </section>}
 
               {selectedMatch && (activeTab === 'tournament' || activeTab === 'overview') && <section className="section-card detail-card">
                 <div className="section-title-row"><div><p className="eyebrow">MATCH DETAIL · BEST OF 5</p><h2>{unitById.get(selectedMatch.unit_a_id) ?? 'Unit A'} vs {unitById.get(selectedMatch.unit_b_id) ?? 'Unit B'}</h2></div><button className="text-button" onClick={() => setSelectedMatchId('')}>Close ×</button></div>
-                <div className="match-detail-score"><div><strong>{unitById.get(selectedMatch.unit_a_id) ?? 'Unit A'}</strong><span>{selectedMatch.win_a}</span></div><b>—</b><div><strong>{unitById.get(selectedMatch.unit_b_id) ?? 'Unit B'}</strong><span>{selectedMatch.win_b}</span></div></div>
+                <div className="match-detail-score"><div><strong>{unitById.get(selectedMatch.unit_a_id) ?? 'Unit A'} <TitleBadge code={titleByUnitId.get(selectedMatch.unit_a_id)} /></strong><span>{selectedMatch.win_a}</span></div><b>—</b><div><strong>{unitById.get(selectedMatch.unit_b_id) ?? 'Unit B'} <TitleBadge code={titleByUnitId.get(selectedMatch.unit_b_id)} /></strong><span>{selectedMatch.win_b}</span></div></div>
                 <p className="section-note">Một Match gồm tối đa 5 Battle (BO5). Score ghi số Battle thắng của mỗi bên; Draw: {selectedMatch.draw}. Round: {roundById.get(selectedMatch.round_id)?.name ?? '—'} · Status: {selectedMatch.status}.</p>
                 {selectedMatch.notes && <p className="section-note">Notes: {selectedMatch.notes}</p>}
                 <p className="table-footnote">Source row: {selectedMatch.source_row ?? '—'} · Winner: {selectedMatch.winner_unit_id ? unitById.get(selectedMatch.winner_unit_id) ?? selectedMatch.winner_unit_id : 'Not recorded'} · Advances: {selectedMatch.pass_id ? unitById.get(selectedMatch.pass_id) ?? selectedMatch.pass_id : 'None'}</p>
@@ -542,9 +547,16 @@ function App() {
   )
 }
 
-function MatchTable({ matches, unitById, roundById, showRound = false, onSelect }: {
+function TitleBadge({ code }: { code?: CurrentTitle['title_code'] }) {
+  if (!code) return null
+  const names: Record<CurrentTitle['title_code'], string> = { TM: 'TABS Master', FM: 'Faction Master', UM: 'Unit Master', CM: 'Candidate Master' }
+  return <span className={`title-badge title-${code.toLowerCase()} title-inline-badge`} title={names[code]} aria-label={names[code]}>{code}</span>
+}
+
+function MatchTable({ matches, unitById, titleByUnitId, roundById, showRound = false, onSelect }: {
   matches: Match[]
   unitById: Map<number, string>
+  titleByUnitId?: Map<number, CurrentTitle['title_code']>
   roundById?: Map<string, Round>
   showRound?: boolean
   onSelect?: (match: Match) => void
@@ -552,9 +564,9 @@ function MatchTable({ matches, unitById, roundById, showRound = false, onSelect 
   return <div className="table-wrap"><table><thead><tr>{showRound && <th>ROUND</th>}<th>UNIT A</th><th>SCORE</th><th>UNIT B</th><th>RESULT</th><th>ADVANCES</th><th>STATUS</th></tr></thead><tbody>
     {matches.map((match) => <tr key={match.id} className={onSelect ? 'clickable-row' : undefined} onClick={() => onSelect?.(match)} tabIndex={onSelect ? 0 : undefined} onKeyDown={(event) => { if (onSelect && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onSelect(match) } }}>
       {showRound && <td>{roundById?.get(match.round_id)?.name ?? '—'}</td>}
-      <td><strong>{unitById.get(match.unit_a_id) ?? 'Unknown Unit'}</strong><small className="sub-cell">ID {match.unit_a_id}{match.quantity_a ? ' · ×' + match.quantity_a : ''}</small></td>
+      <td><strong>{unitById.get(match.unit_a_id) ?? 'Unknown Unit'} <TitleBadge code={titleByUnitId?.get(match.unit_a_id)} /></strong><small className="sub-cell">ID {match.unit_a_id}{match.quantity_a ? ' · ×' + match.quantity_a : ''}</small></td>
       <td className="match-score">{match.win_a} – {match.draw} – {match.win_b}</td>
-      <td><strong>{unitById.get(match.unit_b_id) ?? 'Unknown Unit'}</strong><small className="sub-cell">ID {match.unit_b_id}{match.quantity_b ? ' · ×' + match.quantity_b : ''}</small></td>
+      <td><strong>{unitById.get(match.unit_b_id) ?? 'Unknown Unit'} <TitleBadge code={titleByUnitId?.get(match.unit_b_id)} /></strong><small className="sub-cell">ID {match.unit_b_id}{match.quantity_b ? ' · ×' + match.quantity_b : ''}</small></td>
       <td>{match.result === 0 ? `${unitById.get(match.unit_a_id) ?? 'Unit A'} wins` : match.result === 2 ? `${unitById.get(match.unit_b_id) ?? 'Unit B'} wins` : match.result === 1 ? 'Draw' : '—'}</td>
       <td>{match.pass_id ? unitById.get(match.pass_id) ?? `Unit ${match.pass_id}` : 'No advancement'}</td>
       <td><span className={match.status.toLowerCase() === 'adjudicated' ? 'status-tag adjudicated' : 'status-tag established'}>{match.status}</span></td>
