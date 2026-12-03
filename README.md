@@ -35,9 +35,24 @@ Never put a Supabase service-role key in frontend environment variables or commi
 - CSV parsing currently happens locally in the browser. Persistent CSV upload and saving parsed records to Supabase are the next implementation step.
 - Round 4 is Full Round Robin: each Unit fights one Battle against every other Unit.
 - Elo is Match-based and Round-batched. Match records with `status = adjudicated` are excluded completely from Elo; the original Tournament result remains stored.
-- The Supabase Elo RPC is implemented as a deterministic full rebuild and has passed a rollback-only Admin dry-run (186 rated matches, 1 excluded adjudicated match). The frontend is not yet connected to Elo results.
-- Confirmed K-factor policy: K=32 while either Unit has fewer than 20 rated Matches; K=20 only when both Units have at least 20 rated Matches. Season 01 currently has at most 14 rated Matches per Unit, so all eligible Season 01 Matches use K=32.
-- Official Elo ratings have not yet been persisted.
+- Confirmed K-factor policy: K=32 while either Unit has fewer than 20 rated Matches; K=20 only when both Units have at least 20 rated Matches.
+- **Season 01 Elo has been officially calculated and persisted in Supabase** using model `match-round-v2-k32-20`: 186 counted Matches, 1 excluded adjudicated Match, 139 Unit rating rows, 131 Units with at least one rated Match, and 242 Round-history rows. All counted Season 01 Matches used K=32.
+- Elo leaderboard UI is not yet connected to the stored ratings.
+
+## Season 01 — Top 10 Elo
+
+| Rank | Unit | Rating | Rated Matches | W-D-L |
+| ---: | --- | ---: | ---: | --- |
+| 1 | Blowdarter | 1110.912468 | 14 | 11-0-3 |
+| 2 | Raptor | 1100.412754 | 14 | 10-0-4 |
+| 3 | Tree Giant | 1086.904581 | 14 | 10-0-4 |
+| 4 | Samurai Giant | 1082.011737 | 14 | 10-0-4 |
+| 5 | Jouster | 1081.453843 | 14 | 11-0-3 |
+| 6 | Ice Archer | 1070.095781 | 14 | 9-0-5 |
+| 7 | Chu Ko Nu | 1064.438548 | 14 | 9-0-5 |
+| 8 | Shadow Walker | 1045.236448 | 14 | 8-0-6 |
+| 9 | Ice Giant | 1031.979646 | 4 | 3-0-1 |
+| 10 | Tank | 1031.972867 | 4 | 3-0-1 |
 
 ## Build
 
