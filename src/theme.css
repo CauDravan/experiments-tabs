@@ -416,3 +416,10 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 .unit-name-line .title-inline-badge { flex: 0 0 auto; margin: 0; }
 .scope-indicator { display: inline-flex; align-items: center; border: 1px solid #493765; background: #211832; color: #c7adff; border-radius: 9px; padding: 9px 12px; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
 .season-selector { display: inline-flex; align-items: center; gap: 10px; }
+
+.match-history-toolbar { display: flex; margin: 12px 0; }
+.match-history-toolbar .search-input { width: min(100%, 360px); }
+.match-history-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 4px; }
+.table-link { align-items: flex-start; }
+.unit-name-line { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+.unit-name-line .title-inline-badge { flex: 0 0 auto; margin: 0; }
