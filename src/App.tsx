@@ -193,7 +193,7 @@ function App() {
         <div className="content">
           <div className="page-heading">
             <div><p className="eyebrow">TABS · TOURNAMENT TRACKER</p><h1>{pageTitle[activeTab]}</h1><p className="subtitle">{currentSeason ? currentSeason.name + ' · ' + currentSeason.status : 'Theo dõi hành trình tìm ra unit mạnh nhất trong TABS.'}</p></div>
-            <span className="live-indicator"><i /> LIVE DATA</span>
+            <span className="live-indicator"><i /> SUPABASE DATA</span>
           </div>
 
           {error && <div className="error-banner">{error}</div>}
@@ -225,7 +225,7 @@ function App() {
                   </tbody></table></div>
                 </section>
                 <section className="section-card">
-                  <div className="section-title-row"><div><p className="eyebrow">RECENT ACTIVITY</p><h2>Latest match records</h2></div><button className="text-button" onClick={() => setActiveTab('tournament')}>All matches →</button></div>
+                  <div className="section-title-row"><div><p className="eyebrow">RECENT ACTIVITY</p><h2>Match records preview</h2></div><button className="text-button" onClick={() => setActiveTab('tournament')}>All matches →</button></div>
                   <MatchTable matches={matches.slice(0, 6)} unitById={unitById} />
                 </section>
               </>}
