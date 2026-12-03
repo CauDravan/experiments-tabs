@@ -13,30 +13,37 @@ set search_path = public, extensions;
 create extension if not exists pgcrypto with schema extensions;
 create extension if not exists "uuid-ossp" with schema extensions;
 
-CREATE TABLE public.units (\n  id integer NOT NULL,
+CREATE TABLE public.units (
+  id integer NOT NULL,
   name text NOT NULL,
   metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT units_name_key UNIQUE (name),
-  CONSTRAINT units_pkey PRIMARY KEY (id)\n);
+  CONSTRAINT units_pkey PRIMARY KEY (id)
+);
 
-CREATE TABLE public.seasons (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
+CREATE TABLE public.seasons (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
   season_number integer NOT NULL,
   name text NOT NULL,
   status text DEFAULT 'draft'::text NOT NULL,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   ended_at timestamp with time zone,
   CONSTRAINT seasons_pkey PRIMARY KEY (id),
-  CONSTRAINT seasons_season_number_key UNIQUE (season_number)\n);
+  CONSTRAINT seasons_season_number_key UNIQUE (season_number)
+);
 
-CREATE TABLE public.profiles (\n  id uuid NOT NULL,
+CREATE TABLE public.profiles (
+  id uuid NOT NULL,
   role text DEFAULT 'viewer'::text NOT NULL,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE,
   CONSTRAINT profiles_pkey PRIMARY KEY (id),
-  CONSTRAINT profiles_role_check CHECK (role = ANY (ARRAY['viewer'::text, 'admin'::text]))\n);
+  CONSTRAINT profiles_role_check CHECK (role = ANY (ARRAY['viewer'::text, 'admin'::text]))
+);
 
-CREATE TABLE public.rounds (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
+CREATE TABLE public.rounds (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
   season_id uuid NOT NULL,
   round_number integer NOT NULL,
   name text NOT NULL,
@@ -45,16 +52,20 @@ CREATE TABLE public.rounds (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT rounds_pkey PRIMARY KEY (id),
   CONSTRAINT rounds_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE,
-  CONSTRAINT rounds_season_id_round_number_key UNIQUE (season_id, round_number)\n);
+  CONSTRAINT rounds_season_id_round_number_key UNIQUE (season_id, round_number)
+);
 
-CREATE TABLE public.season_units (\n  season_id uuid NOT NULL,
+CREATE TABLE public.season_units (
+  season_id uuid NOT NULL,
   unit_id integer NOT NULL,
   status text DEFAULT 'participating'::text NOT NULL,
   CONSTRAINT season_units_pkey PRIMARY KEY (season_id, unit_id),
   CONSTRAINT season_units_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE,
-  CONSTRAINT season_units_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES units(id)\n);
+  CONSTRAINT season_units_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES units(id)
+);
 
-CREATE TABLE public.matches (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
+CREATE TABLE public.matches (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
   round_id uuid NOT NULL,
   unit_a_id integer NOT NULL,
   unit_b_id integer NOT NULL,
@@ -85,9 +96,11 @@ CREATE TABLE public.matches (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
   CONSTRAINT matches_unit_b_id_fkey FOREIGN KEY (unit_b_id) REFERENCES units(id),
   CONSTRAINT matches_win_a_check CHECK (win_a >= 0),
   CONSTRAINT matches_win_b_check CHECK (win_b >= 0),
-  CONSTRAINT matches_winner_unit_id_fkey FOREIGN KEY (winner_unit_id) REFERENCES units(id)\n);
+  CONSTRAINT matches_winner_unit_id_fkey FOREIGN KEY (winner_unit_id) REFERENCES units(id)
+);
 
-CREATE TABLE public.csv_imports (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
+CREATE TABLE public.csv_imports (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
   season_id uuid,
   imported_by uuid,
   file_name text NOT NULL,
@@ -99,9 +112,11 @@ CREATE TABLE public.csv_imports (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT csv_imports_imported_by_fkey FOREIGN KEY (imported_by) REFERENCES auth.users(id),
   CONSTRAINT csv_imports_pkey PRIMARY KEY (id),
-  CONSTRAINT csv_imports_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id)\n);
+  CONSTRAINT csv_imports_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id)
+);
 
-CREATE TABLE public.unit_ratings (\n  unit_id integer NOT NULL,
+CREATE TABLE public.unit_ratings (
+  unit_id integer NOT NULL,
   rating numeric(12,6) DEFAULT 1000 NOT NULL,
   rated_matches integer DEFAULT 0 NOT NULL,
   wins integer DEFAULT 0 NOT NULL,
@@ -112,9 +127,11 @@ CREATE TABLE public.unit_ratings (\n  unit_id integer NOT NULL,
   model_version text DEFAULT 'match-round-v2-k32-20'::text NOT NULL,
   updated_at timestamp with time zone DEFAULT now() NOT NULL,
   CONSTRAINT unit_ratings_pkey PRIMARY KEY (unit_id),
-  CONSTRAINT unit_ratings_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE CASCADE\n);
+  CONSTRAINT unit_ratings_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE CASCADE
+);
 
-CREATE TABLE public.elo_history (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
+CREATE TABLE public.elo_history (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
   unit_id integer NOT NULL,
   season_id uuid NOT NULL,
   round_id uuid NOT NULL,
@@ -133,9 +150,11 @@ CREATE TABLE public.elo_history (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
   CONSTRAINT elo_history_round_id_fkey FOREIGN KEY (round_id) REFERENCES rounds(id) ON DELETE CASCADE,
   CONSTRAINT elo_history_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE,
   CONSTRAINT elo_history_unit_id_fkey FOREIGN KEY (unit_id) REFERENCES units(id) ON DELETE CASCADE,
-  CONSTRAINT elo_history_unit_id_round_id_key UNIQUE (unit_id, round_id)\n);
+  CONSTRAINT elo_history_unit_id_round_id_key UNIQUE (unit_id, round_id)
+);
 
-CREATE TABLE public.elo_match_results (\n  match_id uuid NOT NULL,
+CREATE TABLE public.elo_match_results (
+  match_id uuid NOT NULL,
   season_id uuid NOT NULL,
   round_id uuid NOT NULL,
   rating_a_before numeric(12,6) NOT NULL,
@@ -152,9 +171,11 @@ CREATE TABLE public.elo_match_results (\n  match_id uuid NOT NULL,
   CONSTRAINT elo_match_results_match_id_fkey FOREIGN KEY (match_id) REFERENCES matches(id) ON DELETE CASCADE,
   CONSTRAINT elo_match_results_pkey PRIMARY KEY (match_id),
   CONSTRAINT elo_match_results_round_id_fkey FOREIGN KEY (round_id) REFERENCES rounds(id) ON DELETE CASCADE,
-  CONSTRAINT elo_match_results_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE\n);
+  CONSTRAINT elo_match_results_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE
+);
 
-CREATE TABLE public.unresolved_records (\n  id uuid DEFAULT gen_random_uuid() NOT NULL,
+CREATE TABLE public.unresolved_records (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
   import_id uuid NOT NULL,
   season_id uuid NOT NULL,
   round_number smallint NOT NULL,
@@ -167,12 +188,15 @@ CREATE TABLE public.unresolved_records (\n  id uuid DEFAULT gen_random_uuid() NO
   CONSTRAINT unresolved_records_pkey PRIMARY KEY (id),
   CONSTRAINT unresolved_records_round_number_check CHECK (round_number >= 1 AND round_number <= 4),
   CONSTRAINT unresolved_records_season_id_fkey FOREIGN KEY (season_id) REFERENCES seasons(id) ON DELETE CASCADE,
-  CONSTRAINT unresolved_records_source_row_check CHECK (source_row > 0)\n);
+  CONSTRAINT unresolved_records_source_row_check CHECK (source_row > 0)
+);
 
-CREATE TABLE private.csv_import_stage (\n  import_id uuid NOT NULL,
+CREATE TABLE private.csv_import_stage (
+  import_id uuid NOT NULL,
   ordinal integer NOT NULL,
   payload jsonb NOT NULL,
-  CONSTRAINT csv_import_stage_pkey PRIMARY KEY (import_id, ordinal)\n);
+  CONSTRAINT csv_import_stage_pkey PRIMARY KEY (import_id, ordinal)
+);
 
 CREATE INDEX idx_csv_imports_imported_by ON public.csv_imports USING btree (imported_by);
 
