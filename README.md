@@ -73,4 +73,6 @@ npm run preview
 - A PostgreSQL security-definer RPC rechecks authorization and critical validation, then creates the next Season, four completed Rounds, Season participants, Match rows, and import audit row in one transaction.
 - The Elo recalculation runs within that transaction. If any validation or Elo step fails, the entire import rolls back.
 - Re-importing a previously imported file name is blocked.
-- The original file bytes are not currently archived in Supabase Storage; only the file name and import audit metadata are recorded.
+- Original CSV bytes are uploaded to the private `csv-imports` Storage bucket before the database import. The validated import RPC records the object path in the same database transaction; failed imports trigger a best-effort object cleanup.
+- Import history includes per-import details, unresolved source rows, and Admin-only signed download links. Previously imported rows without `storage_path` can be backfilled by attaching the exact original CSV.
+- Elo leaderboard is intentionally all-time: ratings continue across Seasons and are not reset when the Season selector changes.
