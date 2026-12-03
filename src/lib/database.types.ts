@@ -221,6 +221,8 @@ export type Database = {
           notes: string | null
           quantity_a: number | null
           quantity_b: number | null
+          result: number | null
+          pass_id: number | null
           raw_data: NonNullable<Json>
           round_id: string
           source_row: number | null
@@ -239,6 +241,8 @@ export type Database = {
           notes?: string | null
           quantity_a?: number | null
           quantity_b?: number | null
+          result?: number | null
+          pass_id?: number | null
           raw_data?: NonNullable<Json>
           round_id: string
           source_row?: number | null
