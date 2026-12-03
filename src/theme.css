@@ -352,3 +352,55 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
   .chart-axis-label { font-size: 9px; }
   .chart-legend { font-size: 10px; }
 }
+
+
+/* Title & Achievement System */
+.title-system-page { display: grid; gap: 18px; }
+.title-rank-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.title-rank-card { display: grid; gap: 5px; padding: 15px; border: 1px solid #352B49; border-radius: 12px; background: linear-gradient(145deg, #211A30, #15121E); }
+.title-rank-card strong { font-size: 24px; letter-spacing: .04em; }
+.title-rank-card span { color: #E8E0F5; font-weight: 650; font-size: 12px; }
+.title-rank-card small { color: #988EA9; font-size: 10px; }
+.title-tm strong, .title-badge.title-tm, .title-emblem.title-tm { color: #FFD88A; }
+.title-fm strong, .title-badge.title-fm, .title-emblem.title-fm { color: #D5C8FF; }
+.title-um strong, .title-badge.title-um, .title-emblem.title-um { color: #9CD8FF; }
+.title-cm strong, .title-badge.title-cm, .title-emblem.title-cm { color: #C5B3E8; }
+.award-editor-toolbar { display: flex; align-items: end; gap: 12px; margin: 16px 0; }
+.field-label { display: grid; gap: 7px; color: #A99DBB; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.field-label select, .field-label textarea, .placement-input { border: 1px solid #3A304D; border-radius: 9px; background: #15121E; color: #F0EAF8; padding: 10px 12px; outline: none; }
+.field-label select:focus, .field-label textarea:focus, .placement-input:focus { border-color: #9B75FF; box-shadow: 0 0 0 2px #9B75FF22; }
+.award-editor-toolbar .field-label { flex: 1; max-width: 420px; }
+.placement-input { width: 88px; padding: 7px 9px; font-variant-numeric: tabular-nums; }
+.award-notes-label { margin-top: 16px; }
+.award-notes-label textarea { width: 100%; resize: vertical; }
+.award-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.secondary-button { border: 1px solid #514266; border-radius: 9px; padding: 10px 14px; background: #211A30; color: #D8C9F3; font-weight: 650; cursor: pointer; }
+.secondary-button:hover { border-color: #A987FF; background: #2A203C; }
+.secondary-button:disabled, .primary-button:disabled { opacity: .45; cursor: not-allowed; }
+.danger-text { color: #FF9BA5; }
+.title-holder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.title-holder-card, .award-history-row { display: flex; align-items: center; gap: 11px; padding: 11px 12px; border: 1px solid #2D263B; border-radius: 10px; background: #171421; }
+.title-holder-card > div, .award-history-row > div { display: grid; gap: 3px; min-width: 0; }
+.title-holder-card strong, .award-history-row strong { color: #F0EAF8; font-size: 12px; }
+.title-holder-card small, .award-history-row small { color: #948AA6; font-size: 10px; }
+.title-badge { display: inline-grid; place-items: center; min-width: 35px; padding: 5px 7px; border: 1px solid currentColor; border-radius: 7px; background: #211A30; font-size: 11px; font-weight: 850; letter-spacing: .04em; }
+.current-title-card { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 12px 0 18px; padding: 18px; border: 1px solid #51406D; border-radius: 13px; background: radial-gradient(circle at 90% 15%, #49336B55, transparent 38%), #171321; }
+.current-title-card h3 { margin: 7px 0 4px; color: #F4EEFF; font-size: 20px; }
+.current-title-card h3 span { color: #B69AFF; font-size: 12px; }
+.current-title-card p { margin: 0; color: #9B91AC; font-size: 11px; }
+.title-emblem { display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid currentColor; border-radius: 16px; background: #2A203B; font-size: 25px; }
+.awards-profile-section { display: grid; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #2A233B; }
+.awards-profile-section .section-title-row { margin-bottom: 0; }
+.awards-subgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.awards-subgrid h3 { margin: 0 0 10px; color: #DDD4EA; font-size: 13px; }
+.award-history-list { display: grid; gap: 7px; }
+.award-history-row > span:last-child { margin-left: auto; font-size: 9px; font-weight: 750; letter-spacing: .06em; }
+.achievement-medal { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: #F1CB80; background: #3A2E1F; }
+@media (max-width: 760px) {
+  .title-rank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .title-holder-grid, .awards-subgrid { grid-template-columns: 1fr; }
+  .award-editor-toolbar { align-items: stretch; flex-direction: column; }
+  .award-editor-toolbar .field-label { max-width: none; }
+  .award-actions { justify-content: stretch; }
+  .award-actions button { flex: 1; }
+}
