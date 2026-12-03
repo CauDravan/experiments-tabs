@@ -43,6 +43,7 @@ type CsvImport = {
   error_rows: number
   created_at: string
 }
+type UnresolvedRecord = { id: string; round_number: number; source_row: number; reason: string }
 type Tab = 'overview' | 'tournament' | 'units' | 'elo' | 'imports'
 
 const number = (value: number | null | undefined) => Number(value ?? 0)
@@ -58,6 +59,7 @@ function App() {
   const [matches, setMatches] = useState<Match[]>([])
   const [ratings, setRatings] = useState<Rating[]>([])
   const [imports, setImports] = useState<CsvImport[]>([])
+  const [unresolvedRecords, setUnresolvedRecords] = useState<UnresolvedRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [unitSearch, setUnitSearch] = useState('')
@@ -95,20 +97,21 @@ function App() {
       const activeSeasonId = seasonId || availableSeasons[0]?.id || ''
       if (activeSeasonId && activeSeasonId !== seasonId) setSeasonId(activeSeasonId)
       if (!activeSeasonId) {
-        setUnits([]); setSeasonUnits([]); setRounds([]); setMatches([]); setRatings([]); setImports([])
+        setUnits([]); setSeasonUnits([]); setRounds([]); setMatches([]); setRatings([]); setImports([]); setUnresolvedRecords([])
         setLoading(false)
         return
       }
 
-      const [unitResult, seasonUnitResult, roundResult, ratingResult, importResult] = await Promise.all([
+      const [unitResult, seasonUnitResult, roundResult, ratingResult, importResult, unresolvedResult] = await Promise.all([
         supabase.from('units').select('id,name').order('name'),
         supabase.from('season_units').select('unit_id,status').eq('season_id', activeSeasonId),
         supabase.from('rounds').select('id,round_number,name,format,status').eq('season_id', activeSeasonId).order('round_number'),
         supabase.from('unit_ratings').select('unit_id,rating,rated_matches,wins,draws,losses,peak_rating,is_provisional').order('rating', { ascending: false }),
         supabase.from('csv_imports').select('id,file_name,status,total_rows,valid_rows,error_rows,created_at').eq('season_id', activeSeasonId).order('created_at', { ascending: false }),
+        supabase.from('unresolved_records').select('id,round_number,source_row,reason').eq('season_id', activeSeasonId).order('round_number').order('source_row'),
       ])
       if (!alive) return
-      const firstError = unitResult.error || seasonUnitResult.error || roundResult.error || ratingResult.error || importResult.error
+      const firstError = unitResult.error || seasonUnitResult.error || roundResult.error || ratingResult.error || importResult.error || unresolvedResult.error
       if (firstError) {
         setError('Không thể tải dữ liệu Season: ' + firstError.message)
         setLoading(false)
@@ -137,6 +140,7 @@ function App() {
       setMatches(matchData)
       setRatings((ratingResult.data ?? []) as Rating[])
       setImports((importResult.data ?? []) as CsvImport[])
+      setUnresolvedRecords((unresolvedResult.data ?? []) as UnresolvedRecord[])
       setLoading(false)
     }
     void load()
@@ -312,9 +316,10 @@ function App() {
                     <button className="primary-button" disabled={!!csvPreview.errors.length || importing} onClick={() => void submitCsvImport()}>{importing ? 'Đang import…' : 'Import và tạo Season mới'}</button>
                   </div>}
                 </div> : <div className="empty-preview">Chỉ Admin mới có quyền import CSV. Tài khoản hiện tại là Viewer.</div>}
-                {imports.length ? <div className="table-wrap"><table><thead><tr><th>FILE</th><th>STATUS</th><th>TOTAL</th><th>VALID</th><th>ERRORS</th><th>IMPORTED AT</th></tr></thead><tbody>
+                {imports.length ? <div className="table-wrap"><table><thead><tr><th>FILE</th><th>STATUS</th><th>TOTAL</th><th>VALID</th><th>UNRESOLVED</th><th>IMPORTED AT</th></tr></thead><tbody>
                   {imports.map((item) => <tr key={item.id}><td><strong>{item.file_name}</strong></td><td><span className="status-tag established">{item.status}</span></td><td>{item.total_rows}</td><td>{item.valid_rows}</td><td>{item.error_rows}</td><td>{new Date(item.created_at).toLocaleString()}</td></tr>)}
                 </tbody></table></div> : <div className="empty-preview">Chưa có lịch sử import cho Season này.</div>}
+                {unresolvedRecords.length > 0 && <><div className="section-title-row"><div><p className="eyebrow">DATA REVIEW</p><h2>Unresolved records</h2></div><span className="muted-caption">{unresolvedRecords.length} rows</span></div><div className="table-wrap"><table><thead><tr><th>ROUND</th><th>CSV ROW</th><th>REASON</th><th>STATUS</th></tr></thead><tbody>{unresolvedRecords.map((record) => <tr key={record.id}><td>Round {record.round_number}</td><td>{record.source_row}</td><td>{record.reason}</td><td><span className="status-tag adjudicated">Unresolved</span></td></tr>)}</tbody></table></div></>}
               </section>}
             </>
           )}
