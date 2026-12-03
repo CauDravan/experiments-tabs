@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -219,9 +219,11 @@ export type Database = {
           draw: number
           id: string
           notes: string | null
+          pass_id: number | null
           quantity_a: number | null
           quantity_b: number | null
           raw_data: NonNullable<Json>
+          result: number | null
           round_id: string
           source_row: number | null
           status: string
@@ -237,9 +239,11 @@ export type Database = {
           draw?: number
           id?: string
           notes?: string | null
+          pass_id?: number | null
           quantity_a?: number | null
           quantity_b?: number | null
           raw_data?: NonNullable<Json>
+          result?: number | null
           round_id: string
           source_row?: number | null
           status?: string
@@ -254,9 +258,11 @@ export type Database = {
           draw?: number
           id?: string
           notes?: string | null
+          pass_id?: number | null
           quantity_a?: number | null
           quantity_b?: number | null
           raw_data?: NonNullable<Json>
+          result?: number | null
           round_id?: string
           source_row?: number | null
           status?: string
@@ -267,6 +273,13 @@ export type Database = {
           winner_unit_id?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "matches_pass_id_fkey"
+            columns: ["pass_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "matches_round_id_fkey"
             columns: ["round_id"]
@@ -487,14 +500,69 @@ export type Database = {
         }
         Relationships: []
       }
+      unresolved_records: {
+        Row: {
+          created_at: string
+          id: string
+          import_id: string
+          raw_data: NonNullable<Json>
+          reason: string
+          round_number: number
+          season_id: string
+          source_row: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          import_id: string
+          raw_data?: NonNullable<Json>
+          reason: string
+          round_number: number
+          season_id: string
+          source_row: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          import_id?: string
+          raw_data?: NonNullable<Json>
+          reason?: string
+          round_number?: number
+          season_id?: string
+          source_row?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unresolved_records_import_id_fkey"
+            columns: ["import_id"]
+            isOneToOne: false
+            referencedRelation: "csv_imports"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "unresolved_records_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      import_tabs_season: {
+        Args: { p_file_name: string; p_rows: Json }
+        Returns: Json
+      }
+      import_tabs_season_validated: {
+        Args: { p_file_name: string; p_rows: Json }
+        Returns: Json
+      }
       recalculate_match_elo: { Args: Record<PropertyKey, never>; Returns: Json }
-      import_tabs_season: { Args: { p_file_name: string; p_rows: Json }; Returns: Json }
-      import_tabs_season_validated: { Args: { p_file_name: string; p_rows: Json }; Returns: Json }
     }
     Enums: {
       [_ in never]: never
