@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Papa from 'papaparse'
 import { useAuth } from './auth/AuthProvider'
 import { supabase } from './lib/supabase'
 
 type RoundKey = 'Round 1' | 'Round 2' | 'Round 3' | 'Round 4'
+type RatingRow = { unit_id: number; rating: number; rated_matches: number; wins: number; draws: number; losses: number; peak_rating: number; is_provisional: boolean }
 type MatchRow = {
   round: RoundKey
   idA: string
@@ -30,12 +31,30 @@ function App() {
   const [isImporting, setIsImporting] = useState(false)
   const [importMessage, setImportMessage] = useState('')
   const [activeTab, setActiveTab] = useState('overview')
+  const [ratingRows, setRatingRows] = useState<RatingRow[]>([])
+  const [eloLoading, setEloLoading] = useState(false)
+  const [eloMessage, setEloMessage] = useState('')
 
   const summaries = useMemo(() => rounds.map((round) => {
     const items = matches.filter((match) => match.round === round)
     return { round, matches: items.length, valid: items.filter((match) => !/void|invalid|crash/i.test(match.status)).length }
   }), [matches])
   const totalMatches = matches.length
+  async function loadRatings() {
+    if (!supabase) return
+    const { data, error } = await supabase.from('unit_ratings').select('unit_id,rating,rated_matches,wins,draws,losses,peak_rating,is_provisional').order('rating', { ascending: false })
+    if (error) { setEloMessage(error.message); return }
+    setRatingRows((data ?? []) as RatingRow[])
+  }
+  useEffect(() => { if (activeTab === 'elo') void loadRatings() }, [activeTab])
+  async function recalculateElo() {
+    if (!supabase || role !== 'admin') return
+    setEloLoading(true); setEloMessage('')
+    const { data, error } = await supabase.rpc('recalculate_match_elo')
+    if (error) setEloMessage('Không thể tính Elo: ' + error.message)
+    else { setEloMessage('Đã tính lại Elo thành công: ' + JSON.stringify(data)); await loadRatings() }
+    setEloLoading(false)
+  }
 
   async function handleFile(file?: File) {
     if (!file) return
@@ -118,6 +137,19 @@ function App() {
             {canImport && <input ref={inputRef} className="visually-hidden" type="file" accept=".csv,text/csv" onChange={(event) => handleFile(event.target.files?.[0])} />}
           </div>
 
+          {activeTab === 'elo' && (
+            <section className="section-card">
+              <div className="section-title-row"><div><p className="eyebrow">MATCH-BASED · ROUND UPDATE</p><h2>Elo leaderboard</h2></div>
+                {canImport && <button className="primary-button" disabled={eloLoading} onClick={recalculateElo}>{eloLoading ? 'Calculating…' : '↻ Recalculate Elo'}</button>}
+              </div>
+              <p className="subtitle">K = 32 nếu một trong hai Unit có dưới 20 Match Elo hợp lệ trước Round; nếu cả hai đủ 20, K = 20. Rating cập nhật đồng thời cuối mỗi Round.</p>
+              {eloMessage && <div className="import-success"><small>{eloMessage}</small></div>}
+              <div className="table-wrap"><table><thead><tr><th>#</th><th>Unit ID</th><th>Elo</th><th>Matches</th><th>W-D-L</th><th>Peak</th><th>Status</th></tr></thead><tbody>
+                {ratingRows.map((row,index)=><tr key={row.unit_id}><td>{index+1}</td><td>{row.unit_id}</td><td>{Number(row.rating).toFixed(2)}</td><td>{row.rated_matches}</td><td>{row.wins}-{row.draws}-{row.losses}</td><td>{Number(row.peak_rating).toFixed(2)}</td><td>{row.is_provisional ? 'Provisional' : 'Established'}</td></tr>)}
+              </tbody></table></div>
+              {!ratingRows.length && <div className="empty-preview">Chưa có rating. Admin có thể chạy Recalculate Elo sau khi kiểm tra dữ liệu.</div>}
+            </section>
+          )}
           <section className="stats-grid">
             <article className="stat-card"><span className="stat-icon lavender">♟</span><span className="stat-label">MATCHES IMPORTED</span><strong>{totalMatches || '—'}</strong><small>{fileName || 'Chưa có dữ liệu CSV'}</small></article>
             <article className="stat-card"><span className="stat-icon mint">⚔</span><span className="stat-label">ROUNDS TRACKED</span><strong>{matches.length ? summaries.filter((item) => item.matches > 0).length : '—'}</strong><small>4 tournament rounds</small></article>
