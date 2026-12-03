@@ -30,14 +30,17 @@ Never put a Supabase service-role key in frontend environment variables or commi
 
 - Supabase email/password sign-in and sign-up.
 - New accounts receive the default `viewer` role through the database profile trigger.
-- Dashboard reads the user's role from `profiles`; only Admin sees CSV import controls.
-- RLS is the actual security boundary. Hiding controls in the UI is not a substitute for database policies.
-- CSV parsing currently happens locally in the browser. Persistent CSV upload and saving parsed records to Supabase are the next implementation step.
-- Round 4 is Full Round Robin: each Unit fights one Battle against every other Unit.
+- Viewer/Admin authorization is enforced by Supabase RLS; frontend role checks only control which UI actions are shown.
+- The dashboard reads Seasons, Units, Season participants, Rounds, Matches, Elo ratings, and CSV import history directly from Supabase.
+- Overview shows Season statistics, Round progress, leading Elo units, and Match records.
+- Tournament view supports filtering by Round and shows official Match outcomes, Unit names, quantities, winners, and adjudicated status.
+- Units view lists the global roster and Season participation with Elo summary; it supports searching by Unit name or ID.
+- Elo view shows the persisted leaderboard with Unit names, rating, rated Match count, W-D-L, peak rating, and provisional status. The UI is read-only; it does not expose the destructive full-rebuild Elo RPC.
+- CSV import history displays the source-file audit log. A complete Admin CSV import workflow that validates and writes Match records is still pending; the current historical CSV upload record does not imply a reusable import pipeline.
+- Round 4 is Single Battle Full Round Robin: each Unit fights every other participating Unit exactly once.
 - Elo is Match-based and Round-batched. Match records with `status = adjudicated` are excluded completely from Elo; the original Tournament result remains stored.
 - Confirmed K-factor policy: K=32 while either Unit has fewer than 20 rated Matches; K=20 only when both Units have at least 20 rated Matches.
 - **Season 01 Elo has been officially calculated and persisted in Supabase** using model `match-round-v2-k32-20`: 186 counted Matches, 1 excluded adjudicated Match, 139 Unit rating rows, 131 Units with at least one rated Match, and 242 Round-history rows. All counted Season 01 Matches used K=32.
-- Elo leaderboard UI is not yet connected to the stored ratings.
 
 ## Season 01 — Top 10 Elo
 
