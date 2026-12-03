@@ -136,3 +136,11 @@
 - Confirmation RPC verified with an Admin-context dry-run inside a transaction and rolled back. The test returned one achievement and one Title upgrade; subsequent count query confirmed no review, placement, achievement, or Title rows persisted.
 - Vercel Preview build completed READY on `feature/ui-dark-esports`.
 - Still requires manual browser testing of Admin draft/confirmation and Viewer read-only behavior before any Season is actually awarded.
+
+
+### Round 4 placement suggestions — implementation refinement
+- Final List candidates are prefilled from participating Units in Round 4 Match records.
+- Suggested placement is calculated from total Battle points: Win = 1, Draw = 0.5, Loss = 0.
+- Shared points produce shared placement using competition ranking (e.g. 1, 1, 3), with no Elo or extra tie-break.
+- Admin can edit any suggested placement and must review it before confirmation.
+- Current database standings yield 11 candidates in Season 01 and 13 in Season 02. Season 01 has a shared score; Season 02 has 13 distinct scores.
