@@ -144,3 +144,10 @@
 - Shared points produce shared placement using competition ranking (e.g. 1, 1, 3), with no Elo or extra tie-break.
 - Admin can edit any suggested placement and must review it before confirmation.
 - Current database standings yield 11 candidates in Season 01 and 13 in Season 02. Season 01 has a shared score; Season 02 has 13 distinct scores.
+
+
+## UI refinement — Overview stats and inline Titles — 2026-12-03
+- The four season summary stat cards (Matches, Rounds Completed, Season Units, All-time Rated Matches) now render only on Overview, not on Tournament, Units, Elo, Titles, or Imports.
+- Current confirmed Unit Titles are loaded independently of the selected Season and shown as compact inline badges beside Unit names in Overview Top Elo, Unit roster, Elo leaderboard, Match tables, Match detail, Unit Profile, and cross-Season Match History.
+- Badges use the existing TM/FM/UM/CM palette and expose the full Title name on hover. Units without an officially confirmed Title show no badge.
+- No Elo, Tournament, award, or permission logic changed. Preview build passed and is READY; production remains untouched.
