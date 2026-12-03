@@ -33,8 +33,8 @@
 - [x] Add a dedicated theme stylesheet as additive overrides.
 - [x] Load the theme after the existing component stylesheet.
 - [x] Update browser theme color and description.
-- [ ] Run TypeScript and production build.
-- [ ] Verify auth, Viewer/Admin, imports, tables, empty/error/loading states.
+- [x] Run TypeScript and production build (Vercel Preview: READY).
+- [ ] Verify auth, Viewer/Admin, imports, tables, empty/error/loading states manually.
 
 ### Phase 2 — Dashboard polish
 - [ ] Refine overview hierarchy and highlight current Season context.
@@ -55,5 +55,5 @@
 - [ ] Viewer cannot see or invoke Admin-only import actions.
 - [ ] Admin import, attach, download, and details remain functional.
 - [ ] No horizontal page overflow at 320px; tables may scroll within their own containers.
-- [ ] Keyboard focus is visible and reduced-motion preference is respected.
+- [x] Keyboard focus is visible and reduced-motion preference is respected in CSS.
 - [ ] `npm run build` passes and Vercel Preview is reviewed before merge.
