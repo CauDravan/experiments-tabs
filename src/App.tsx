@@ -17,6 +17,8 @@ type Match = {
   win_b: number
   quantity_a: number | null
   quantity_b: number | null
+  result: number | null
+  pass_id: number | null
   winner_unit_id: number | null
   status: string
   source_row: number | null
@@ -118,7 +120,7 @@ function App() {
       if (roundIds.length) {
         const { data, error: matchError } = await supabase
           .from('matches')
-          .select('id,round_id,unit_a_id,unit_b_id,win_a,draw,win_b,quantity_a,quantity_b,winner_unit_id,status,source_row,notes')
+          .select('id,round_id,unit_a_id,unit_b_id,win_a,draw,win_b,quantity_a,quantity_b,result,pass_id,winner_unit_id,status,source_row,notes')
           .in('round_id', roundIds)
           .order('source_row', { ascending: true, nullsFirst: false })
         if (!alive) return
@@ -158,11 +160,11 @@ function App() {
     try {
       const { data, error } = await supabase.rpc('import_tabs_season_validated', {
         p_file_name: csvFile.name,
-        p_rows: JSON.parse(JSON.stringify(csvPreview.rounds)),
+        p_rows: JSON.parse(JSON.stringify(csvPreview.rounds.map((round) => ({\n          ...round,\n          unresolved_records: csvPreview.unresolvedRecords.filter((record) => record.round_number === round.round_number),\n        })))), 
       })
       if (error) throw error
-      const result = data as { season_name?: string; matches?: number; units?: number }
-      setImportMessage(`Đã nhập ${result.season_name ?? 'Season mới'}: ${result.matches ?? csvPreview.totalMatches} Match, ${result.units ?? csvPreview.units} Unit. Elo đã được cập nhật.`)
+      const result = data as { season_name?: string; matches?: number; units?: number; unresolved?: number }
+      setImportMessage(`Đã nhập ${result.season_name ?? 'Season mới'}: ${result.matches ?? csvPreview.totalMatches} Match, ${result.units ?? csvPreview.units} Unit, ${result.unresolved ?? csvPreview.unresolvedRecords.length} Unresolved record. Elo đã được cập nhật.`)
       setCsvFile(null); setCsvPreview(null)
       window.setTimeout(() => window.location.reload(), 1200)
     } catch (err) {
@@ -304,7 +306,7 @@ function App() {
                   {importError && <div className="error-banner">{importError}</div>}
                   {importMessage && <div className="import-notice">{importMessage}</div>}
                   {csvPreview && <div className="csv-preview">
-                    <div className="csv-preview-stats"><span><strong>{csvPreview.rounds.length}</strong> Rounds</span><span><strong>{csvPreview.totalMatches}</strong> Matches</span><span><strong>{csvPreview.units}</strong> Units</span></div>
+                    <div className="csv-preview-stats"><span><strong>{csvPreview.rounds.length}</strong> Rounds</span><span><strong>{csvPreview.totalMatches}</strong> Matches</span><span><strong>{csvPreview.units}</strong> Units</span><span><strong>{csvPreview.unresolvedRecords.length}</strong> Unresolved</span></div>
                     {csvPreview.errors.length > 0 ? <div className="csv-validation-errors"><strong>Không thể import — cần sửa {csvPreview.errors.length} lỗi:</strong>{csvPreview.errors.slice(0, 12).map((message, index) => <p key={index}>{message}</p>)}{csvPreview.errors.length > 12 && <small>…và {csvPreview.errors.length - 12} lỗi khác</small>}</div> : <div className="import-notice">Kiểm tra cấu trúc và dữ liệu cơ bản thành công. Có thể import.</div>}
                     {csvPreview.warnings.length > 0 && <div className="csv-warning"><strong>{csvPreview.warnings.length} cảnh báo:</strong> {csvPreview.warnings.slice(0, 3).join(' · ')}{csvPreview.warnings.length > 3 ? ' …' : ''}</div>}
                     <button className="primary-button" disabled={!!csvPreview.errors.length || importing} onClick={() => void submitCsvImport()}>{importing ? 'Đang import…' : 'Import và tạo Season mới'}</button>
@@ -329,13 +331,13 @@ function MatchTable({ matches, unitById, roundById, showRound = false }: {
   roundById?: Map<string, Round>
   showRound?: boolean
 }) {
-  return <div className="table-wrap"><table><thead><tr>{showRound && <th>ROUND</th>}<th>UNIT A</th><th>RESULT</th><th>UNIT B</th><th>WINNER</th><th>STATUS</th></tr></thead><tbody>
+  return <div className="table-wrap"><table><thead><tr>{showRound && <th>ROUND</th>}<th>UNIT A</th><th>SCORE</th><th>UNIT B</th><th>RESULT</th><th>ADVANCES</th><th>STATUS</th></tr></thead><tbody>
     {matches.map((match) => <tr key={match.id}>
       {showRound && <td>{roundById?.get(match.round_id)?.name ?? '—'}</td>}
       <td><strong>{unitById.get(match.unit_a_id) ?? 'Unknown Unit'}</strong><small className="sub-cell">ID {match.unit_a_id}{match.quantity_a ? ' · ×' + match.quantity_a : ''}</small></td>
       <td className="match-score">{match.win_a} – {match.draw} – {match.win_b}</td>
       <td><strong>{unitById.get(match.unit_b_id) ?? 'Unknown Unit'}</strong><small className="sub-cell">ID {match.unit_b_id}{match.quantity_b ? ' · ×' + match.quantity_b : ''}</small></td>
-      <td>{match.winner_unit_id ? unitById.get(match.winner_unit_id) ?? '—' : 'Draw / N/A'}</td>
+      <td>{match.result === 0 ? `${unitById.get(match.unit_a_id) ?? 'Unit A'} wins` : match.result === 2 ? `${unitById.get(match.unit_b_id) ?? 'Unit B'} wins` : match.result === 1 ? 'Draw' : '—'}</td>\n      <td>{match.pass_id ? unitById.get(match.pass_id) ?? `Unit ${match.pass_id}` : 'No advancement'}</td>
       <td><span className={match.status.toLowerCase() === 'adjudicated' ? 'status-tag adjudicated' : 'status-tag established'}>{match.status}</span></td>
     </tr>)}
   </tbody></table>{matches.length === 0 && <div className="empty-preview">Không có Match nào trong bộ lọc này.</div>}</div>
