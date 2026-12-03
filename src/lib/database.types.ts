@@ -562,6 +562,10 @@ export type Database = {
         Args: { p_file_name: string; p_rows: Json }
         Returns: Json
       }
+      import_tabs_season_with_file: {
+        Args: { p_file_name: string; p_rows: Json; p_storage_path: string }
+        Returns: Json
+      }
       recalculate_match_elo: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {

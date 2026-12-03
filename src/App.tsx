@@ -41,9 +41,10 @@ type CsvImport = {
   total_rows: number
   valid_rows: number
   error_rows: number
+  storage_path: string | null
   created_at: string
 }
-type UnresolvedRecord = { id: string; round_number: number; source_row: number; reason: string }
+type UnresolvedRecord = { id: string; import_id: string; round_number: number; source_row: number; reason: string; raw_data: Record<string, string> }
 type Tab = 'overview' | 'tournament' | 'units' | 'elo' | 'imports'
 
 const number = (value: number | null | undefined) => Number(value ?? 0)
@@ -60,6 +61,7 @@ function App() {
   const [ratings, setRatings] = useState<Rating[]>([])
   const [imports, setImports] = useState<CsvImport[]>([])
   const [unresolvedRecords, setUnresolvedRecords] = useState<UnresolvedRecord[]>([])
+  const [selectedImportId, setSelectedImportId] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [unitSearch, setUnitSearch] = useState('')
@@ -107,8 +109,8 @@ function App() {
         supabase.from('season_units').select('unit_id,status').eq('season_id', activeSeasonId),
         supabase.from('rounds').select('id,round_number,name,format,status').eq('season_id', activeSeasonId).order('round_number'),
         supabase.from('unit_ratings').select('unit_id,rating,rated_matches,wins,draws,losses,peak_rating,is_provisional').order('rating', { ascending: false }),
-        supabase.from('csv_imports').select('id,file_name,status,total_rows,valid_rows,error_rows,created_at').eq('season_id', activeSeasonId).order('created_at', { ascending: false }),
-        supabase.from('unresolved_records').select('id,round_number,source_row,reason').eq('season_id', activeSeasonId).order('round_number').order('source_row'),
+        supabase.from('csv_imports').select('id,file_name,status,total_rows,valid_rows,error_rows,storage_path,created_at').eq('season_id', activeSeasonId).order('created_at', { ascending: false }),
+        supabase.from('unresolved_records').select('id,import_id,round_number,source_row,reason,raw_data').eq('season_id', activeSeasonId).order('round_number').order('source_row'),
       ])
       if (!alive) return
       const firstError = unitResult.error || seasonUnitResult.error || roundResult.error || ratingResult.error || importResult.error || unresolvedResult.error
@@ -161,28 +163,96 @@ function App() {
   async function submitCsvImport() {
     if (!supabase || !csvFile || !csvPreview || csvPreview.errors.length || role !== 'admin') return
     setImporting(true); setImportError(''); setImportMessage('')
+    let uploadedPath: string | null = null
     try {
-      const { data, error } = await supabase.rpc('import_tabs_season_validated', {
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw userError ?? new Error('Không xác định được tài khoản Admin.')
+
+      const safeName = csvFile.name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/\.csv$/i, '.csv')
+      uploadedPath = `${userData.user.id}/${crypto.randomUUID()}-${safeName}`
+      const { error: uploadError } = await supabase.storage.from('csv-imports').upload(uploadedPath, csvFile, {
+        contentType: 'text/csv',
+        upsert: false,
+      })
+      if (uploadError) throw uploadError
+
+      const { data, error } = await supabase.rpc('import_tabs_season_with_file', {
         p_file_name: csvFile.name,
+        p_storage_path: uploadedPath,
         p_rows: JSON.parse(JSON.stringify(csvPreview.rounds.map((round) => ({
           ...round,
           unresolved_records: csvPreview.unresolvedRecords.filter((record) => record.round_number === round.round_number),
-        })))), 
+        })))),
       })
       if (error) throw error
       const result = data as { season_name?: string; matches?: number; units?: number; unresolved?: number }
-      setImportMessage(`Đã nhập ${result.season_name ?? 'Season mới'}: ${result.matches ?? csvPreview.totalMatches} Match, ${result.units ?? csvPreview.units} Unit, ${result.unresolved ?? csvPreview.unresolvedRecords.length} Unresolved record. Elo đã được cập nhật.`)
+      setImportMessage(`Đã nhập ${result.season_name ?? 'Season mới'}: ${result.matches ?? csvPreview.totalMatches} Match, ${result.units ?? csvPreview.units} Unit, ${result.unresolved ?? csvPreview.unresolvedRecords.length} Unresolved record. CSV gốc đã được lưu vào Storage và Elo đã cập nhật.`)
       setCsvFile(null); setCsvPreview(null)
       window.setTimeout(() => window.location.reload(), 1200)
     } catch (err) {
+      if (uploadedPath) {
+        const { error: cleanupError } = await supabase.storage.from('csv-imports').remove([uploadedPath])
+        if (cleanupError) console.error('CSV upload cleanup failed:', cleanupError)
+      }
       setImportError(err instanceof Error ? err.message : 'Import thất bại.')
     } finally { setImporting(false) }
+  }
+
+  async function attachOriginalCsv(item: CsvImport, file: File) {
+    if (!supabase || role !== 'admin') return
+    if (file.name !== item.file_name) {
+      setImportError(`Tên file phải khớp với bản import: ${item.file_name}`)
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setImportError('Tệp CSV không được vượt quá 5 MB.')
+      return
+    }
+    setImporting(true); setImportError(''); setImportMessage('')
+    let uploadedPath: string | null = null
+    try {
+      const { data: userData, error: userError } = await supabase.auth.getUser()
+      if (userError || !userData.user) throw userError ?? new Error('Không xác định được tài khoản Admin.')
+      const safeName = file.name.normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/\.csv$/i, '.csv')
+      uploadedPath = `${userData.user.id}/${item.id}-${crypto.randomUUID()}-${safeName}`
+      const { error: uploadError } = await supabase.storage.from('csv-imports').upload(uploadedPath, file, {
+        contentType: 'text/csv',
+        upsert: false,
+      })
+      if (uploadError) throw uploadError
+      const { error: updateError } = await supabase.from('csv_imports').update({ storage_path: uploadedPath }).eq('id', item.id)
+      if (updateError) throw updateError
+      setImports((current) => current.map((entry) => entry.id === item.id ? { ...entry, storage_path: uploadedPath } : entry))
+      setImportMessage(`Đã lưu file CSV gốc cho ${item.file_name}.`)
+    } catch (err) {
+      if (uploadedPath) {
+        const { error: cleanupError } = await supabase.storage.from('csv-imports').remove([uploadedPath])
+        if (cleanupError) console.error('CSV attachment cleanup failed:', cleanupError)
+      }
+      setImportError(err instanceof Error ? err.message : 'Không thể lưu file CSV gốc.')
+    } finally { setImporting(false) }
+  }
+
+  async function downloadOriginalCsv(item: CsvImport) {
+    if (!supabase || role !== 'admin' || !item.storage_path) return
+    const downloadWindow = window.open('about:blank', '_blank')
+    try {
+      const { data, error } = await supabase.storage.from('csv-imports').createSignedUrl(item.storage_path, 60)
+      if (error) throw error
+      if (downloadWindow) downloadWindow.location.href = data.signedUrl
+      else window.location.href = data.signedUrl
+    } catch (err) {
+      downloadWindow?.close()
+      setImportError(err instanceof Error ? err.message : 'Không thể tải file CSV gốc.')
+    }
   }
 
   const unitById = useMemo(() => new Map(units.map((unit) => [unit.id, unit.name])), [units])
   const ratingById = useMemo(() => new Map(ratings.map((rating) => [rating.unit_id, rating])), [ratings])
   const roundById = useMemo(() => new Map(rounds.map((round) => [round.id, round])), [rounds])
   const currentSeason = seasons.find((season) => season.id === seasonId)
+  const selectedImport = imports.find((item) => item.id === selectedImportId) ?? null
+  const selectedImportUnresolved = unresolvedRecords.filter((record) => record.import_id === selectedImportId)
   const participants = seasonUnits.length
   const countedRatings = ratings.filter((rating) => rating.rated_matches > 0)
   const ratedMatchCount = countedRatings.reduce((sum, rating) => sum + rating.rated_matches, 0) / 2
@@ -249,7 +319,7 @@ function App() {
                 <article className="stat-card"><span className="stat-icon lavender">♜</span><span className="stat-label">MATCHES</span><strong>{matches.length}</strong><small>Official records in this season</small></article>
                 <article className="stat-card"><span className="stat-icon mint">◫</span><span className="stat-label">ROUNDS COMPLETED</span><strong>{rounds.filter((round) => round.status === 'completed').length}/{rounds.length}</strong><small>Season progress</small></article>
                 <article className="stat-card"><span className="stat-icon peach">♟</span><span className="stat-label">SEASON UNITS</span><strong>{participants}</strong><small>{units.length} units in global roster</small></article>
-                <article className="stat-card"><span className="stat-icon sky">◎</span><span className="stat-label">RATED MATCHES</span><strong>{ratedMatchCount}</strong><small>Adjudicated matches excluded</small></article>
+                <article className="stat-card"><span className="stat-icon sky">◎</span><span className="stat-label">ALL-TIME RATED MATCHES</span><strong>{ratedMatchCount}</strong><small>Continuous Elo across Seasons</small></article>
               </section>
 
               {activeTab === 'overview' && <>
@@ -293,8 +363,8 @@ function App() {
               </section>}
 
               {activeTab === 'elo' && <section className="section-card">
-                <div className="section-title-row"><div><p className="eyebrow">MATCH-BASED · ROUND UPDATE · v2</p><h2>Official Elo leaderboard</h2></div><input className="search-input" value={eloSearch} onChange={(event) => setEloSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
-                <p className="section-note">Starting Elo 1000. K = 32 nếu ít nhất một Unit chưa đủ 20 Match; K = 20 khi cả hai đã đủ 20 Match. Rating cập nhật đồng thời cuối mỗi Round. Adjudicated matches bị loại hoàn toàn.</p>
+                <div className="section-title-row"><div><p className="eyebrow">ALL-TIME · MATCH-BASED · ROUND UPDATE · v2</p><h2>Official Elo leaderboard</h2></div><input className="search-input" value={eloSearch} onChange={(event) => setEloSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
+                <p className="section-note">Đây là All-time Elo: rating được giữ liên tục giữa các Season, không reset khi đổi Season. Season selector chỉ lọc dữ liệu Tournament và Import; leaderboard luôn phản ánh rating tích lũy mới nhất. Starting Elo 1000. K = 32 nếu ít nhất một Unit chưa đủ 20 Match; K = 20 khi cả hai đã đủ 20 Match. Rating cập nhật đồng thời cuối mỗi Round. Adjudicated và Continue không được tính Elo.</p>
                 <div className="table-wrap"><table><thead><tr><th>RANK</th><th>UNIT</th><th>ELO</th><th>MATCHES</th><th>W-D-L</th><th>PEAK</th><th>STATUS</th></tr></thead><tbody>
                   {filteredRatings.map((rating) => { const rank = ratings.findIndex((entry) => entry.unit_id === rating.unit_id) + 1; return <tr key={rating.unit_id}><td>{rank}</td><td><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong><small className="sub-cell">ID {rating.unit_id}</small></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td><td>{ratingText(rating.peak_rating)}</td><td><span className={rating.is_provisional ? 'status-tag provisional' : 'status-tag established'}>{rating.is_provisional ? 'Provisional' : 'Established'}</span></td></tr> })}
                 </tbody></table></div>
@@ -303,7 +373,7 @@ function App() {
 
               {activeTab === 'imports' && <section className="section-card">
                 <div className="section-title-row"><div><p className="eyebrow">SOURCE FILES & AUDIT LOG</p><h2>CSV import history</h2></div><span className="muted-caption">{imports.length} imports</span></div>
-                <p className="section-note">Admin chỉ cần chọn file CSV theo mẫu TABS. Hệ thống tự đọc 4 Round, kiểm tra Unit và cặp đấu, sau đó tạo Season mới và cập nhật Elo trong một transaction.</p>
+                <p className="section-note">Admin chọn CSV theo mẫu TABS. Hệ thống kiểm tra dữ liệu, lưu nguyên file gốc vào bucket riêng tư, sau đó tạo Season và cập nhật Elo trong transaction. Lịch sử import cho phép tải lại file và xem từng unresolved row.</p>
                 {role === 'admin' ? <div className="csv-import-panel">
                   <label className="csv-dropzone">
                     <input type="file" accept=".csv,text/csv" onChange={(event) => void inspectCsv(event.target.files?.[0] ?? null)} />
@@ -319,10 +389,10 @@ function App() {
                     <button className="primary-button" disabled={!!csvPreview.errors.length || importing} onClick={() => void submitCsvImport()}>{importing ? 'Đang import…' : 'Import và tạo Season mới'}</button>
                   </div>}
                 </div> : <div className="empty-preview">Chỉ Admin mới có quyền import CSV. Tài khoản hiện tại là Viewer.</div>}
-                {imports.length ? <div className="table-wrap"><table><thead><tr><th>FILE</th><th>STATUS</th><th>TOTAL</th><th>VALID</th><th>UNRESOLVED</th><th>IMPORTED AT</th></tr></thead><tbody>
-                  {imports.map((item) => <tr key={item.id}><td><strong>{item.file_name}</strong></td><td><span className="status-tag established">{item.status}</span></td><td>{item.total_rows}</td><td>{item.valid_rows}</td><td>{item.error_rows}</td><td>{new Date(item.created_at).toLocaleString()}</td></tr>)}
+                {imports.length ? <div className="table-wrap"><table><thead><tr><th>FILE</th><th>STATUS</th><th>TOTAL</th><th>VALID</th><th>UNRESOLVED</th><th>IMPORTED AT</th><th>ACTIONS</th></tr></thead><tbody>
+                  {imports.map((item) => <tr key={item.id}><td><strong>{item.file_name}</strong></td><td><span className="status-tag established">{item.status}</span></td><td>{item.total_rows}</td><td>{item.valid_rows}</td><td>{item.error_rows}</td><td>{new Date(item.created_at).toLocaleString()}</td><td className="import-actions">{item.storage_path ? (role === 'admin' ? <button className="text-button" onClick={() => void downloadOriginalCsv(item)}>Download CSV</button> : <span className="muted-caption">Archived</span>) : role === 'admin' ? <label className="file-action">Attach CSV<input className="visually-hidden" type="file" accept=".csv,text/csv" disabled={importing} onChange={(event) => { const file = event.target.files?.[0]; if (file) void attachOriginalCsv(item, file); event.currentTarget.value = '' }} /></label> : <span className="muted-caption">Not archived</span>}<button className="text-button" onClick={() => setSelectedImportId(selectedImportId === item.id ? '' : item.id)}>{selectedImportId === item.id ? 'Hide details' : 'Details'}</button></td></tr>)}
                 </tbody></table></div> : <div className="empty-preview">Chưa có lịch sử import cho Season này.</div>}
-                {unresolvedRecords.length > 0 && <><div className="section-title-row"><div><p className="eyebrow">DATA REVIEW</p><h2>Unresolved records</h2></div><span className="muted-caption">{unresolvedRecords.length} rows</span></div><div className="table-wrap"><table><thead><tr><th>ROUND</th><th>CSV ROW</th><th>REASON</th><th>STATUS</th></tr></thead><tbody>{unresolvedRecords.map((record) => <tr key={record.id}><td>Round {record.round_number}</td><td>{record.source_row}</td><td>{record.reason}</td><td><span className="status-tag adjudicated">Unresolved</span></td></tr>)}</tbody></table></div></>}
+                {selectedImport && <section className="import-detail"><div className="section-title-row"><div><p className="eyebrow">IMPORT DETAIL</p><h2>{selectedImport.file_name}</h2></div><span className="muted-caption">{selectedImportUnresolved.length} unresolved rows</span></div><p className="section-note">Audit record: {selectedImport.status} · {selectedImport.valid_rows} valid rows · {selectedImport.error_rows} unresolved rows · {selectedImport.storage_path ? 'Original CSV archived in private Storage.' : 'Original CSV has not been archived yet.'}</p>{selectedImportUnresolved.length ? <div className="table-wrap"><table><thead><tr><th>ROUND</th><th>CSV ROW</th><th>REASON</th><th>IDA</th><th>UNIT A</th><th>IDB</th><th>UNIT B</th><th>STATUS</th></tr></thead><tbody>{selectedImportUnresolved.map((record) => <tr key={record.id}><td>Round {record.round_number}</td><td>{record.source_row}</td><td>{record.reason}</td><td>{record.raw_data?.IDA || '—'}</td><td>{record.raw_data?.UnitA || '—'}</td><td>{record.raw_data?.IDB || '—'}</td><td>{record.raw_data?.UnitB || '—'}</td><td>{record.raw_data?.Status || '—'}</td></tr>)}</tbody></table></div> : <div className="empty-preview">Import này không có unresolved records.</div>}</section>}
               </section>}
             </>
           )}
