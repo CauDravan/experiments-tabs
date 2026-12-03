@@ -120,7 +120,9 @@ export function parseTournamentCsv(csvText: string, knownUnits: Map<number, stri
         : null
       const passId = isCurrentFormat
         ? integer(values[10], 'PassID', sourceRow, errors, true)
-        : integer(values[9], 'Winner', sourceRow, errors, true)
+        : values[9].toLowerCase() === 'draw'
+          ? null
+          : integer(values[9], 'Winner', sourceRow, errors, true)
       const status = values[fields.length - 1].toLowerCase()
 
       if (winA === null || draw === null || winB === null) continue
