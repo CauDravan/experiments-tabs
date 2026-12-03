@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
 import { useAuth } from './auth/AuthProvider'
 import { parseTournamentCsv, type CsvPreview } from './lib/csvImport'
+import { TitleManagement, UnitAwardsPanel } from './TitleSystem'
 
 type Season = { id: string; name: string; season_number: number; status: string }
 type Unit = { id: number; name: string }
@@ -60,7 +61,7 @@ type CsvImport = {
   created_at: string
 }
 type UnresolvedRecord = { id: string; import_id: string; round_number: number; source_row: number; reason: string; raw_data: Record<string, string> }
-type Tab = 'overview' | 'tournament' | 'units' | 'elo' | 'imports'
+type Tab = 'overview' | 'tournament' | 'units' | 'elo' | 'titles' | 'imports'
 
 const number = (value: number | null | undefined) => Number(value ?? 0)
 const ratingText = (value: number) => number(value).toFixed(2)
@@ -345,6 +346,7 @@ function App() {
     tournament: 'Tournament results',
     units: 'Unit roster',
     elo: 'Elo leaderboard',
+    titles: 'Titles & Achievements',
     imports: 'CSV import history',
   }
 
@@ -360,6 +362,7 @@ function App() {
         <button className={activeTab === 'tournament' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('tournament')}>♜ <span>Tournament</span></button>
         <button className={activeTab === 'units' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('units')}>♟ <span>Units</span></button>
         <button className={activeTab === 'elo' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('elo')}>↗ <span>Elo rating</span></button>
+        <button className={activeTab === 'titles' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('titles')}>★ <span>Titles</span></button>
         <button className={activeTab === 'imports' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('imports')}>⇧ <span>Imports</span></button>
         <div className="sidebar-bottom"><span className="status-dot" /> Live database<small>Synced from Supabase</small></div>
       </aside>
@@ -478,7 +481,7 @@ function App() {
                     })}
                   </div> : <div className="empty-preview">Chưa có Match History cho Unit này.</div>}
                   <div className="section-title-row"><div><p className="eyebrow">TITLES & ACHIEVEMENTS</p><h2>Competitive record</h2></div><span className="status-tag provisional">Awaiting official confirmation</span></div>
-                  <p className="section-note">Title chưa được phong tự động. Thành tích Tournament cần được lưu riêng và Admin xác nhận Final List cùng thứ hạng cuối Season trước khi cấp/nâng cấp Title. Elo không tự cấp Title.</p>
+                  <UnitAwardsPanel unitId={selectedUnit.id} />
                 </section>}
                 <section className="section-card">
                 <div className="section-title-row"><div><p className="eyebrow">GLOBAL ROSTER · {units.length} UNITS</p><h2>All units</h2></div><input className="search-input" value={unitSearch} onChange={(event) => setUnitSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
@@ -488,6 +491,8 @@ function App() {
                 <div className="table-footnote">Showing {filteredUnits.length} of {units.length} units.</div>
                 </section>
               </>}
+
+              {activeTab === 'titles' && <TitleManagement seasons={seasons} seasonId={seasonId} units={units} role={role} />}
 
               {activeTab === 'elo' && <section className="section-card">
                 <div className="section-title-row"><div><p className="eyebrow">ALL-TIME · MATCH-BASED · ROUND UPDATE · v2</p><h2>Official Elo leaderboard</h2></div><input className="search-input" value={eloSearch} onChange={(event) => setEloSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
