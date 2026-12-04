@@ -148,3 +148,23 @@ footer{padding:25px 2px 5px;color:#a4a4aa;font-size:10px}footer span{float:right
 .account-tools .auth-form textarea{color:#555762!important;-webkit-text-fill-color:#555762;background-color:#fff;caret-color:#555762;line-height:1.55}
 .account-tools .auth-form textarea::placeholder{color:#999aa3;-webkit-text-fill-color:#999aa3;opacity:1}
 .account-tools .auth-form textarea:focus{border-color:#8d84c5;box-shadow:0 0 0 3px #8d84c51c;outline:none}
+
+/* Report form contrast: override browser dark-mode form-control defaults */
+.account-tools .auth-form textarea.report-description-input,
+.account-tools .auth-form textarea.report-description-input:focus,
+.account-tools .auth-form textarea.report-description-input:active {
+  color: #343640 !important;
+  -webkit-text-fill-color: #343640 !important;
+  background: #fff !important;
+  background-color: #fff !important;
+  caret-color: #343640 !important;
+  color-scheme: light !important;
+  opacity: 1 !important;
+}
+.account-tools .auth-form textarea.report-description-input::placeholder {
+  color: #858792 !important;
+  -webkit-text-fill-color: #858792 !important;
+  opacity: 1 !important;
+}
+.report-delete-button { color: #b35d56 !important; }
+.report-delete-button:hover { color: #8e3934 !important; text-decoration: underline; }
