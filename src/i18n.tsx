@@ -332,7 +332,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(detectLocale)
   useEffect(() => { document.documentElement.lang = locale }, [locale])
   const setLocale = (next: Locale) => { try { window.localStorage.setItem('tabs-locale', next) } catch { /* The selected locale still applies for this session. */ } setLocaleState(next) }
-  const value = useMemo<LocaleContextValue>(() => ({ locale, setLocale, t: (input) => locale === 'en' ? (reverseTranslations[input] ?? input) : (translations[input] ?? input) }), [locale])
+  const value = useMemo<LocaleContextValue>(() => ({ locale, setLocale, t: (input) => { const dictionary = locale === 'en' ? reverseTranslations : translations; if (dictionary[input]) return dictionary[input]; return Object.entries(dictionary).filter(([key]) => key.length > 3 && input.includes(key)).sort(([a], [b]) => b.length - a.length).reduce((value, [key, translated]) => value.split(key).join(translated), input) } }), [locale])
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
 }
 export function useLocale() {
