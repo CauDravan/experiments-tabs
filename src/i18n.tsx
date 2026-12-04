@@ -1500,6 +1500,78 @@ const messages: Record<string, Record<Locale, string>> = {
   "ui.errors.supabaseNotConfigured": {
     "en": "Supabase is not configured. Check the website environment variables.",
     "vi": "Supabase chưa được cấu hình. Hãy kiểm tra biến môi trường của website."
+  },
+  "ui.import.chooseTargetSeason": {
+    "en": "Choose a target Season for imports",
+    "vi": "Chọn Season đích để Import"
+  },
+  "ui.labels.newSeason": {
+    "en": "New Season",
+    "vi": "Season mới"
+  },
+  "ui.awards.confirmedOn": {
+    "en": "This Season was confirmed on {{date}}. Any changes after confirmation are recorded in the audit history.",
+    "vi": "Season này đã được xác nhận vào {{date}}. Mọi thay đổi sau xác nhận sẽ được lưu trong nhật ký kiểm toán."
+  },
+  "ui.awards.finalListSuggestion": {
+    "en": "The Final List is suggested from Units appearing in Round 4. Initial placements use total Battle points (Win = 1, Draw = 0.5, Loss = 0); tied Units share a placement. Admin should review the list, add any missing Bye Units, and verify placements before confirmation.",
+    "vi": "Final List được gợi ý từ các Unit xuất hiện trong Round 4. Thứ hạng ban đầu dựa trên tổng điểm Battle (Win = 1, Draw = 0,5, Loss = 0); các Unit đồng điểm sẽ dùng chung thứ hạng. Admin cần rà soát danh sách, bổ sung Unit nhận Bye nếu thiếu và kiểm tra thứ hạng trước khi xác nhận."
+  },
+  "ui.awards.confirmedCount": {
+    "en": "Confirmed awards for {{units}} Unit; {{titles}} Titles awarded or upgraded.",
+    "vi": "Đã xác nhận thành tích cho {{units}} Unit; {{titles}} Title được cấp hoặc nâng cấp."
+  },
+  "ui.awards.correctedCount": {
+    "en": "Updated the Final List and recalculated Titles for {{units}} Unit. Audit history has been saved.",
+    "vi": "Đã cập nhật Final List và tính lại Title cho {{units}} Unit. Nhật ký kiểm toán đã được lưu."
+  },
+  "ui.awards.confirmedNotice": {
+    "en": "This Season was confirmed on {{date}}. Any changes after confirmation are recorded in the audit history.",
+    "vi": "Season này đã được xác nhận vào {{date}}. Mọi thay đổi sau xác nhận sẽ được lưu trong nhật ký kiểm toán."
+  },
+  "ui.awards.noRoundFourMatches": {
+    "en": "No Round 4 Matches were found to suggest a Final List. You can add Units manually.",
+    "vi": "Không tìm thấy Match Round 4 để gợi ý Final List. Bạn có thể thêm Unit thủ công."
+  },
+  "ui.awards.invalidPlacements": {
+    "en": "Enter a valid placement (a positive integer) for every Unit in the Final List.",
+    "vi": "Hãy nhập thứ hạng hợp lệ (số nguyên dương) cho tất cả Unit trong Final List."
+  },
+  "ui.awards.emptyFinalList": {
+    "en": "The Final List has no Units.",
+    "vi": "Final List chưa có Unit nào."
+  },
+  "ui.awards.reasonRequired": {
+    "en": "A correction reason is required.",
+    "vi": "Cần nhập lý do chỉnh sửa."
+  },
+  "ui.awards.noChanges": {
+    "en": "There are no changes to save.",
+    "vi": "Không có thay đổi nào để lưu."
+  },
+  "ui.awards.invalidPlacement": {
+    "en": "Every Unit needs a valid positive integer placement.",
+    "vi": "Mỗi Unit phải có thứ hạng là số nguyên dương hợp lệ."
+  },
+  "ui.awards.viewerReadOnly": {
+    "en": "Viewers can see confirmed Titles and results, but cannot edit or confirm the Final List.",
+    "vi": "Viewer có thể xem danh hiệu và kết quả đã xác nhận, nhưng không thể chỉnh sửa hoặc xác nhận Final List."
+  },
+  "ui.awards.seasonMustBeComplete": {
+    "en": "Only completed Seasons can have awards confirmed.",
+    "vi": "Chỉ Season có trạng thái completed mới được xác nhận danh hiệu."
+  },
+  "ui.awards.noRoundFour": {
+    "en": "No Round 4 Matches were found to suggest a Final List. You can add Units manually.",
+    "vi": "Không tìm thấy Match Round 4 để gợi ý Final List. Bạn có thể thêm Unit thủ công."
+  },
+  "ui.awards.noOfficialTitles": {
+    "en": "No Units have received an official Title yet.",
+    "vi": "Chưa có Unit nào được trao Title chính thức."
+  },
+  "ui.awards.achievementsEmpty": {
+    "en": "Achievements will appear here after an Admin confirms a Season.",
+    "vi": "Achievements sẽ xuất hiện tại đây sau khi Admin xác nhận một Season."
   }
 }
 const sourceTextKeys: Record<string, string> = {
