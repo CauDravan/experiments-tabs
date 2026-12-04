@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useAuth } from './AuthProvider'
-import { LocalizedTree } from '../i18n'
+import { LocalizedTree, useLocale } from '../i18n'
 
 /** Public pages remain accessible without a session. */
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -9,6 +9,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 }
 
 export function AuthPanel() {
+  const { t } = useLocale()
   const { user, role, loading, configured, signIn, signUp, signOut } = useAuth()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
@@ -31,7 +32,7 @@ export function AuthPanel() {
         setNotice('Tạo tài khoản thành công. Nếu cần xác nhận email, hãy kiểm tra hộp thư nhé.')
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Đã có lỗi xảy ra. Vui lòng thử lại.')
+      setError(cause instanceof Error ? cause.message : t('ui.auth.genericError'))
     } finally {
       setBusy(false)
     }
@@ -53,7 +54,7 @@ export function AuthPanel() {
       <p>{user.email}</p>
       <span className="status-tag established">{role === 'admin' ? 'ADMIN' : 'VIEWER'}</span>
       <div className="award-actions">
-        <button className="secondary-button" type="button" disabled={busy} onClick={() => void signOut().catch((cause) => setError(cause instanceof Error ? cause.message : 'Không thể đăng xuất.'))}>Đăng xuất</button>
+        <button className="secondary-button" type="button" disabled={busy} onClick={() => void signOut().catch((cause) => setError(cause instanceof Error ? cause.message : t('ui.auth.signOutError')))}>Đăng xuất</button>
       </div>
       {error && <p className="auth-error" role="alert">{error}</p>}
     </div></LocalizedTree>
