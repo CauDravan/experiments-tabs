@@ -4,6 +4,7 @@ import { useAuth } from './auth/AuthProvider'
 import { parseTournamentCsv, type CsvPreview } from './lib/csvImport'
 import { TitleManagement, UnitAwardsPanel } from './TitleSystem'
 import { AuthPanel } from './auth/AuthGate'
+import { LocalizedTree, useLocale } from './i18n'
 
 type Season = { id: string; name: string; season_number: number; status: string }
 type Unit = { id: number; name: string; metadata: { cost?: number } }
@@ -69,6 +70,7 @@ const number = (value: number | null | undefined) => Number(value ?? 0)
 const ratingText = (value: number) => number(value).toFixed(2)
 
 function App() {
+  const { locale, setLocale } = useLocale()
   const [activeTab, setActiveTab] = useState<Tab>('overview')
   const [seasons, setSeasons] = useState<Season[]>([])
   const [seasonId, setSeasonId] = useState('')
@@ -404,6 +406,7 @@ function App() {
   }
 
   return (
+    <LocalizedTree>
     <main className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#">
@@ -435,6 +438,7 @@ function App() {
           <div className="nav-label">ACCOUNT</div>
           <button className={activeTab === 'account' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('account')}>♙ <span>{user ? 'Profile' : 'Sign in / Register'}</span></button>
         </div>
+        <div className="language-switch" aria-label="Language selector"><span>LANGUAGE</span><button type="button" className={locale === 'en' ? 'active' : ''} aria-pressed={locale === 'en'} onClick={() => setLocale('en')}>EN</button><button type="button" className={locale === 'vi' ? 'active' : ''} aria-pressed={locale === 'vi'} onClick={() => setLocale('vi')}>VI</button></div>
         <div className="sidebar-bottom"><span className="status-dot" /> Live database<small>Synced from Supabase</small></div>
       </aside>
 
@@ -622,6 +626,7 @@ function App() {
         </div>
       </section>
     </main>
+    </LocalizedTree>
   )
 }
 
@@ -639,7 +644,7 @@ function MatchTable({ matches, unitById, titleByUnitId, roundById, showRound = f
   showRound?: boolean
   onSelect?: (match: Match) => void
 }) {
-  return <div className="table-wrap"><table><thead><tr>{showRound && <th>ROUND</th>}<th>UNIT A</th><th>SCORE</th><th>UNIT B</th><th>RESULT</th><th>ADVANCES</th><th>STATUS</th></tr></thead><tbody>
+  return <LocalizedTree><div className="table-wrap"><table><thead><tr>{showRound && <th>ROUND</th>}<th>UNIT A</th><th>SCORE</th><th>UNIT B</th><th>RESULT</th><th>ADVANCES</th><th>STATUS</th></tr></thead><tbody>
     {matches.map((match) => <tr key={match.id} className={onSelect ? 'clickable-row' : undefined} onClick={() => onSelect?.(match)} tabIndex={onSelect ? 0 : undefined} onKeyDown={(event) => { if (onSelect && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onSelect(match) } }}>
       {showRound && <td>{roundById?.get(match.round_id)?.name ?? '—'}</td>}
       <td><strong>{unitById.get(match.unit_a_id) ?? 'Unknown Unit'} <TitleBadge code={titleByUnitId?.get(match.unit_a_id)} /></strong><small className="sub-cell">ID {match.unit_a_id}{match.quantity_a ? ' · ×' + match.quantity_a : ''}</small></td>
@@ -649,7 +654,7 @@ function MatchTable({ matches, unitById, titleByUnitId, roundById, showRound = f
       <td>{match.pass_id ? unitById.get(match.pass_id) ?? `Unit ${match.pass_id}` : 'No advancement'}</td>
       <td><span className={match.status.toLowerCase() === 'adjudicated' ? 'status-tag adjudicated' : 'status-tag established'}>{match.status}</span></td>
     </tr>)}
-  </tbody></table>{matches.length === 0 && <div className="empty-preview">Không có Match nào trong bộ lọc này.</div>}</div>
+  </tbody></table>{matches.length === 0 && <div className="empty-preview">Không có Match nào trong bộ lọc này.</div>}</div></LocalizedTree>
 }
 
 export default App
