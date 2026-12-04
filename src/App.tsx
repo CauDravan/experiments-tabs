@@ -269,7 +269,7 @@ function App() {
   async function attachOriginalCsv(item: CsvImport, file: File) {
     if (!supabase || role !== 'admin') return
     if (file.name !== item.file_name) {
-      setImportError(`Tên file phải khớp với bản import: ${item.file_name}`)
+      setImportError(t('ui.import.filenameMismatch', { file: item.file_name }))
       return
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -479,7 +479,7 @@ function App() {
                 <section className="section-card">
                   <div className="section-title-row"><div><p className="eyebrow">SEASON STRUCTURE</p><h2>Round breakdown</h2></div><span className="muted-caption">{matches.length} official match records</span></div>
                   <div className="round-list">{roundSummaries.map((round) => (
-                    <button type="button" className="round-row round-row-button" key={round.id} onClick={() => { setRoundFilter(round.id); setSelectedMatchId(''); setActiveTab('tournament') }} aria-label={`View ${round.name} matches`}>
+                    <button type="button" className="round-row round-row-button" key={round.id} onClick={() => { setRoundFilter(round.id); setSelectedMatchId(''); setActiveTab('tournament') }} aria-label={t('ui.round.viewMatches', { round: round.name })}>
                       <span className="round-number">0{round.round_number}</span>
                       <div className="round-info"><strong>{round.name}</strong><small>{round.format || 'Tournament round'} · {round.status}</small></div>
                       <div className="round-count"><strong>{round.matches}</strong><small>matches</small></div>
@@ -519,7 +519,7 @@ function App() {
                   <div className="section-title-row"><div><p className="eyebrow">ELO PROGRESSION</p><h2>History across Seasons</h2></div><div className="progression-toolbar"><button type="button" className={progressionMode === 'elo' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('elo')}>Elo</button><button type="button" className={progressionMode === 'rank' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('rank')}>Rank</button><span className="muted-caption">{selectedUnitHistory.length} Round updates</span></div></div>
                   {selectedUnitHistory.length > 0 ? <>
                     <div className="elo-chart">
-                      <svg viewBox="0 0 720 270" role="img" aria-label={`Interactive ${progressionMode === 'elo' ? 'Elo' : 'Rank'} history chart for ${selectedUnit.name}`}>
+                      <svg viewBox="0 0 720 270" role="img" aria-label={t('ui.chart.historyAccessibleLabel', { metric: progressionMode === 'elo' ? 'Elo' : t('ui.labels.rank'), unit: selectedUnit.name })}>
                         <text x="12" y="15" className="chart-axis-title">{progressionMode === 'elo' ? 'ELO' : 'RANK'}</text>
                         {historyYTicks.map((tick, index) => {
                           const y = 34 + index * 44
@@ -529,8 +529,8 @@ function App() {
                         <line x1="72" y1="210" x2="696" y2="210" className="chart-axis-line" />
                         {historyPolyline && <polyline points={historyPolyline} className="chart-line" />}
                         {historyChartPoints.map((point) => <g key={point.id}>
-                          <circle cx={point.x} cy={point.y} r={activeChartPoint === point.index ? 7 : 4.5} className={activeChartPoint === point.index ? 'chart-point active' : 'chart-point'} tabIndex={0} role="button" aria-label={`${point.season?.name ?? 'Season'} ${point.round?.name ?? 'Round'}: Elo ${ratingText(point.rating_after)}, change ${point.delta >= 0 ? '+' : ''}${ratingText(point.delta)}`} onMouseEnter={() => setActiveChartPoint(point.index)} onMouseLeave={() => setActiveChartPoint(null)} onFocus={() => setActiveChartPoint(point.index)} onBlur={() => setActiveChartPoint(null)} onClick={() => { setSeasonId(point.season_id); setRoundFilter(point.round_id); setSelectedUnitId(null); setActiveTab('tournament') }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSeasonId(point.season_id); setRoundFilter(point.round_id); setSelectedUnitId(null); setActiveTab('tournament') } }} />
-                          <title>{point.season?.name ?? 'Season'} · {point.round?.name ?? 'Round'} · {progressionMode === 'elo' ? `${ratingText(point.rating_after)} Elo` : `Rank #${point.rank} of ${units.length}`}</title>
+                          <circle cx={point.x} cy={point.y} r={activeChartPoint === point.index ? 7 : 4.5} className={activeChartPoint === point.index ? 'chart-point active' : 'chart-point'} tabIndex={0} role="button" aria-label={t('ui.chart.pointAccessibleLabel', { season: point.season?.name ?? 'Season', round: point.round?.name ?? 'Round', rating: ratingText(point.rating_after), delta: `${point.delta >= 0 ? '+' : ''}${ratingText(point.delta)}` })} onMouseEnter={() => setActiveChartPoint(point.index)} onMouseLeave={() => setActiveChartPoint(null)} onFocus={() => setActiveChartPoint(point.index)} onBlur={() => setActiveChartPoint(null)} onClick={() => { setSeasonId(point.season_id); setRoundFilter(point.round_id); setSelectedUnitId(null); setActiveTab('tournament') }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSeasonId(point.season_id); setRoundFilter(point.round_id); setSelectedUnitId(null); setActiveTab('tournament') } }} />
+                          <title>{point.season?.name ?? 'Season'} · {point.round?.name ?? 'Round'} · {progressionMode === 'elo' ? t('ui.chart.pointEloTitle', { rating: ratingText(point.rating_after) }) : t('ui.chart.pointRankTitle', { rank: point.rank, total: units.length })}</title>
                         </g>)}
                         {historyChartPoints.length > 0 && <g className="chart-x-labels">
                           {historyChartPoints.filter((_, index) => index === 0 || index === historyChartPoints.length - 1 || index % Math.ceil(historyChartPoints.length / 5) === 0).map((point) => <text key={point.id} x={point.x} y="236" textAnchor="middle" className="chart-axis-label">{(point.season?.name ?? 'S?').replace('Season ', 'S')} · R{point.round?.round_number ?? '?'}</text>)}
@@ -604,7 +604,7 @@ function App() {
                   <label className="csv-dropzone">
                     <input type="file" accept=".csv,text/csv" onChange={(event) => void inspectCsv(event.target.files?.[0] ?? null)} />
                     <strong>{csvFile ? csvFile.name : 'Chọn tệp CSV Season'}</strong>
-                    <span>{csvFile ? `${(csvFile.size / 1024).toFixed(1)} KB · Nhấn để thay file` : 'Chỉ nhận .csv · tối đa 5 MB'}</span>
+                    <span>{csvFile ? t('ui.import.fileSizeReplace', { size: (csvFile.size / 1024).toFixed(1) }) : 'Chỉ nhận .csv · tối đa 5 MB'}</span>
                   </label>
                   {importError && <div className="error-banner">{importError}</div>}
                   {importMessage && <div className="import-notice">{importMessage}</div>}
@@ -650,7 +650,7 @@ function MatchTable({ matches, unitById, titleByUnitId, roundById, showRound = f
       <td><strong>{unitById.get(match.unit_a_id) ?? 'Unknown Unit'} <TitleBadge code={titleByUnitId?.get(match.unit_a_id)} /></strong><small className="sub-cell">ID {match.unit_a_id}{match.quantity_a ? ' · ×' + match.quantity_a : ''}</small></td>
       <td className="match-score">{match.win_a} – {match.draw} – {match.win_b}</td>
       <td><strong>{unitById.get(match.unit_b_id) ?? 'Unknown Unit'} <TitleBadge code={titleByUnitId?.get(match.unit_b_id)} /></strong><small className="sub-cell">ID {match.unit_b_id}{match.quantity_b ? ' · ×' + match.quantity_b : ''}</small></td>
-      <td>{match.result === 0 ? `${unitById.get(match.unit_a_id) ?? 'Unit A'} wins` : match.result === 2 ? `${unitById.get(match.unit_b_id) ?? 'Unit B'} wins` : match.result === 1 ? 'Draw' : '—'}</td>
+      <td>{match.result === 0 ? t('ui.match.unitWins', { unit: unitById.get(match.unit_a_id) ?? 'Unit A' }) : match.result === 2 ? t('ui.match.unitWins', { unit: unitById.get(match.unit_b_id) ?? 'Unit B' }) : match.result === 1 ? 'Draw' : '—'}</td>
       <td>{match.pass_id ? unitById.get(match.pass_id) ?? `Unit ${match.pass_id}` : 'No advancement'}</td>
       <td><span className={match.status.toLowerCase() === 'adjudicated' ? 'status-tag adjudicated' : 'status-tag established'}>{match.status}</span></td>
     </tr>)}
