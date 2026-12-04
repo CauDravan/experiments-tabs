@@ -82,3 +82,18 @@ export function FavoriteUnitButton({ unitId }: {unitId:number}) {
   if(!user||!supabase)return null
   return <button className="secondary-button" disabled={busy} onClick={async()=>{setBusy(true);const q=saved?(supabase as any).from('user_favorites').delete().eq('user_id',user.id).eq('unit_id',unitId):(supabase as any).from('user_favorites').insert({user_id:user.id,unit_id:unitId});const {error}=await q;if(!error)setSaved(!saved);setBusy(false)}}>{saved?'★':'☆'} {saved?(locale==='vi'?'Đã yêu thích':'Favorited'):(locale==='vi'?'Thêm yêu thích':'Add favorite')}</button>
 }
+
+
+export function FavoriteCount({ unitId }: {unitId:number}) {
+  const {locale}=useLocale()
+  const [count,setCount]=useState<number|null>(null)
+  useEffect(()=>{
+    let live=true
+    if(!supabase){setCount(0);return}
+    void (supabase as any).rpc('get_unit_favorite_count',{p_unit_id:unitId}).then(({data,error}:{data:number|null;error:unknown})=>{
+      if(live) setCount(error?0:Number(data??0))
+    })
+    return()=>{live=false}
+  },[unitId])
+  return <article className="stat-card"><span className="stat-label">{locale==='vi'?'LƯỢT YÊU THÍCH':'FAVORITES'}</span><strong>{count===null?'—':count}</strong><small>{locale==='vi'?'Lượt yêu thích':'Times favorited'}</small></article>
+}
