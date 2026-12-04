@@ -1700,6 +1700,10 @@ const messages: Record<string, Record<Locale, string>> = {
   "ui.accessibility.languageSelector": {
     "en": "Language selector",
     "vi": "Bộ chọn ngôn ngữ"
+  },
+  "ui.account.createdAt": {
+    "en": "Account created",
+    "vi": "Ngày tạo tài khoản"
   }
 }
 const sourceTextKeys: Record<string, string> = {
@@ -2308,7 +2312,8 @@ const sourceTextKeys: Record<string, string> = {
   "03 · Titles & Achievements": "ui.project.sectionTitles",
   "Official data · Supabase workspace": "ui.project.workspace",
   "Experiments · TABS project": "ui.project.context",
-  "Language selector": "ui.accessibility.languageSelector"
+  "Language selector": "ui.accessibility.languageSelector",
+  "Account created": "ui.account.createdAt"
 }
 
 function detectLocale(): Locale {
