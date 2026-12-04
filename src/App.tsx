@@ -378,7 +378,7 @@ function App() {
     return { ...entry, x, y, index, rank, value }
   })
   const historyPolyline = historyChartPoints.map((point) => `${point.x},${point.y}`).join(' ')
-  const historyYTicks = progressionMode === 'elo' ? Array.from({ length: 5 }, (_, index) => historyMin + historyRange * (4 - index) / 4) : Array.from({ length: 5 }, (_, index) => 1 + (Math.max(1, units.length) - 1) * index / 4)
+  const historyYTicks = progressionMode === 'elo' ? Array.from({ length: 5 }, (_, index) => historyMin + historyRange * (4 - index) / 4) : Array.from(new Set([1, ...Array.from({ length: Math.floor((units.length - 1) / 25) }, (_, index) => (index + 1) * 25), Math.max(1, units.length)]))
   const selectedImportUnresolved = unresolvedRecords.filter((record) => record.import_id === selectedImportId)
   const participants = seasonUnits.length
   const countedRatings = ratings.filter((rating) => rating.rated_matches > 0)
@@ -529,7 +529,7 @@ function App() {
                       <svg viewBox="0 0 720 270" role="img" aria-label={t('ui.chart.historyAccessibleLabel', { metric: progressionMode === 'elo' ? 'Elo' : t('ui.labels.rank'), unit: selectedUnit.name })}>
                         <text x="12" y="15" className="chart-axis-title">{progressionMode === 'elo' ? 'ELO' : 'RANK'}</text>
                         {historyYTicks.map((tick, index) => {
-                          const y = 34 + index * 44
+                          const y = progressionMode === 'elo' ? 34 + index * 44 : 34 + ((tick - 1) / Math.max(1, units.length - 1)) * 176
                           return <g key={index}><line x1="72" y1={y} x2="696" y2={y} className="chart-gridline" /><text x="62" y={y + 4} textAnchor="end" className="chart-axis-label">{Math.round(tick)}</text></g>
                         })}
                         <line x1="72" y1="34" x2="72" y2="210" className="chart-axis-line" />
