@@ -476,3 +476,14 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
   .correction-log-snapshots { grid-template-columns: 1fr; }
   .award-header-actions { justify-content: flex-start; }
 }
+
+
+/* Consistent spacing between sidebar navigation groups */
+.sidebar { display: flex; flex-direction: column; }
+.nav-group { display: flex; flex-direction: column; gap: 3px; margin-bottom: 17px; }
+.nav-group:last-of-type { margin-bottom: 0; }
+.nav-label { display: block; margin: 0 0 7px; padding: 0 12px; line-height: 1.25; }
+.nav-group .nav-item { margin: 0; }
+@media (max-width: 760px) {
+  .nav-group { margin-bottom: 0; }
+}
