@@ -538,7 +538,7 @@ function App() {
                       </svg>
                       {activeChartPoint !== null && historyChartPoints[activeChartPoint] && <div className="chart-tooltip">
                         <strong>{historyChartPoints[activeChartPoint].season?.name ?? 'Season'} · {historyChartPoints[activeChartPoint].round?.name ?? 'Round'}</strong>
-                        {progressionMode === 'elo' ? <><span>{ratingText(historyChartPoints[activeChartPoint].rating_before)} → {ratingText(historyChartPoints[activeChartPoint].rating_after)} Elo</span><b className={historyChartPoints[activeChartPoint].delta >= 0 ? 'delta-positive' : 'delta-negative'}>{historyChartPoints[activeChartPoint].delta >= 0 ? '+' : ''}{ratingText(historyChartPoints[activeChartPoint].delta)}</b></> : <b>Rank #{historyChartPoints[activeChartPoint].rank} of {units.length}</b>}
+                        {progressionMode === 'elo' ? <><span>{ratingText(historyChartPoints[activeChartPoint].rating_before)} → {ratingText(historyChartPoints[activeChartPoint].rating_after)} Elo</span><b className={historyChartPoints[activeChartPoint].delta >= 0 ? 'delta-positive' : 'delta-negative'}>{historyChartPoints[activeChartPoint].delta >= 0 ? '+' : ''}{ratingText(historyChartPoints[activeChartPoint].delta)}</b></> : <b>{t('ui.chart.pointRankTitle', { rank: historyChartPoints[activeChartPoint].rank, total: units.length })}</b>}
                       </div>}
                     </div>
                     <div className="chart-legend"><span>Trục X: Season / Round</span><span>Trục Y: {progressionMode === 'elo' ? 'Elo' : t('ui.elo.rankAmong', { total: units.length })}</span><span>Chọn điểm để mở Round</span></div>
