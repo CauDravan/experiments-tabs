@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useAuth } from './AuthProvider'
+import { LocalizedTree } from '../i18n'
 
 /** Public pages remain accessible without a session. */
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -36,13 +37,13 @@ export function AuthPanel() {
     }
   }
 
-  if (loading) return <div className="loading-panel">Đang kiểm tra tài khoản…</div>
+  if (loading) return <LocalizedTree><div className="loading-panel">Đang kiểm tra tài khoản…</div></LocalizedTree>
 
   if (!configured) {
-    return <div className="auth-inline-panel">
+    return <LocalizedTree><div className="auth-inline-panel">
       <h2>Chưa kết nối Supabase</h2>
       <p>Hãy kiểm tra Supabase URL và publishable key trong biến môi trường của website.</p>
-    </div>
+    </div></LocalizedTree>
   }
 
   if (user) {
@@ -74,5 +75,5 @@ export function AuthPanel() {
     <button className="auth-switch" type="button" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); setNotice('') }}>
       {mode === 'signin' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}
     </button>
-  </div>
+  </div></LocalizedTree>
 }
