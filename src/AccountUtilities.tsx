@@ -23,10 +23,10 @@ export function AccountUtilities() {
   async function load() {
     if (!supabase || !user) return
     const [fav, unit, own, admin] = await Promise.all([
-      supabase.from('user_favorites').select('unit_id, unit:units(name)').eq('user_id', user.id).order('created_at', {ascending:false}),
+      (supabase as any).from('user_favorites').select('unit_id, unit:units(name)').eq('user_id', user.id).order('created_at', {ascending:false}),
       supabase.from('units').select('id,name').order('name'),
-      supabase.from('data_reports').select('id,category,subject,description,status,admin_note,created_at,user_id').eq('user_id', user.id).order('created_at',{ascending:false}),
-      role === 'admin' ? supabase.from('data_reports').select('id,category,subject,description,status,admin_note,created_at,user_id').order('created_at',{ascending:false}) : Promise.resolve({data:[],error:null})
+      (supabase as any).from('data_reports').select('id,category,subject,description,status,admin_note,created_at,user_id').eq('user_id', user.id).order('created_at',{ascending:false}),
+      role === 'admin' ? (supabase as any).from('data_reports').select('id,category,subject,description,status,admin_note,created_at,user_id').order('created_at',{ascending:false}) : Promise.resolve({data:[],error:null})
     ])
     if (fav.error || unit.error || own.error || admin.error) { setError(vi?'Không thể tải tiện ích tài khoản.':'Unable to load account tools.'); return }
     setFavorites((fav.data ?? []) as unknown as typeof favorites)
@@ -39,24 +39,24 @@ export function AccountUtilities() {
     event.preventDefault()
     if (!supabase || !user) return
     setBusy(true); setError(''); setMessage('')
-    const { error } = await supabase.from('data_reports').insert({user_id:user.id,category,subject:subject.trim(),description:description.trim()})
+    const { error } = await (supabase as any).from('data_reports').insert({user_id:user.id,category,subject:subject.trim(),description:description.trim()})
     if (error) setError(error.message)
     else { setSubject(''); setDescription(''); setMessage(vi?'Đã gửi báo cáo. Cảm ơn bạn!':'Report submitted. Thank you!'); await load() }
     setBusy(false)
   }
   async function updateReport(id:string,status:string) {
     if (!supabase) return
-    const {error}=await supabase.from('data_reports').update({status,reviewed_by:user?.id,reviewed_at:new Date().toISOString()}).eq('id',id)
+    const {error}=await (supabase as any).from('data_reports').update({status,reviewed_by:user?.id,reviewed_at:new Date().toISOString()}).eq('id',id)
     if(error) setError(error.message); else await load()
   }
   async function removeFavorite(id:number) {
     if(!supabase || !user) return
-    const {error}=await supabase.from('user_favorites').delete().eq('user_id',user.id).eq('unit_id',id)
+    const {error}=await (supabase as any).from('user_favorites').delete().eq('user_id',user.id).eq('unit_id',id)
     if(error) setError(error.message); else await load()
   }
   async function addFavorite(id:number) {
     if(!supabase || !user) return
-    const {error}=await supabase.from('user_favorites').insert({user_id:user.id,unit_id:id})
+    const {error}=await (supabase as any).from('user_favorites').insert({user_id:user.id,unit_id:id})
     if(error && error.code!=='23505') setError(error.message); else await load()
   }
   if(!user || !supabase) return null
@@ -78,7 +78,7 @@ export function AccountUtilities() {
 
 export function FavoriteUnitButton({ unitId }: {unitId:number}) {
   const {user}=useAuth(); const {locale}=useLocale(); const [saved,setSaved]=useState(false); const [busy,setBusy]=useState(false)
-  useEffect(()=>{let live=true; if(supabase&&user) void supabase.from('user_favorites').select('unit_id').eq('user_id',user.id).eq('unit_id',unitId).maybeSingle().then(({data})=>{if(live)setSaved(!!data)}); else setSaved(false); return()=>{live=false}},[user?.id,unitId])
+  useEffect(()=>{let live=true; if(supabase&&user) void (supabase as any).from('user_favorites').select('unit_id').eq('user_id',user.id).eq('unit_id',unitId).maybeSingle().then(({data})=>{if(live)setSaved(!!data)}); else setSaved(false); return()=>{live=false}},[user?.id,unitId])
   if(!user||!supabase)return null
-  return <button className="secondary-button" disabled={busy} onClick={async()=>{setBusy(true);const q=saved?supabase!.from('user_favorites').delete().eq('user_id',user.id).eq('unit_id',unitId):supabase!.from('user_favorites').insert({user_id:user.id,unit_id:unitId});const {error}=await q;if(!error)setSaved(!saved);setBusy(false)}}>{saved?'★':'☆'} {saved?(locale==='vi'?'Đã yêu thích':'Favorited'):(locale==='vi'?'Thêm yêu thích':'Add favorite')}</button>
+  return <button className="secondary-button" disabled={busy} onClick={async()=>{setBusy(true);const q=saved?(supabase as any).from('user_favorites').delete().eq('user_id',user.id).eq('unit_id',unitId):(supabase as any).from('user_favorites').insert({user_id:user.id,unit_id:unitId});const {error}=await q;if(!error)setSaved(!saved);setBusy(false)}}>{saved?'★':'☆'} {saved?(locale==='vi'?'Đã yêu thích':'Favorited'):(locale==='vi'?'Thêm yêu thích':'Add favorite')}</button>
 }
