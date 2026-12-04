@@ -250,7 +250,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     <section className="section-card">
       <div className="section-title-row"><div><p className="eyebrow">ADMIN WORKFLOW</p><h2>Review Season Final List</h2></div><div className="award-header-actions"><span className="muted-caption">{currentSeason?.name ?? 'No Season selected'} · {currentSeason?.status ?? ''}</span>{isConfirmed && !correctionMode && <button className="secondary-button" onClick={() => { setCorrectionMode(true); setCorrectionReason(''); setError(''); setMessage('') }}>Correct Awards</button>}</div></div>
       {loading ? <div className="loading-panel">Đang tải Final List…</div> : error ? <div className="error-banner">{error}</div> : <>
-        {review?.status === 'confirmed' ? <div className="import-notice">{t('ui.awards.confirmedNotice', { date: review.confirmed_at ? new Date(review.confirmed_at).toLocaleString() : '—' })}</div> : <div className="csv-warning">{t('ui.awards.finalListSuggestion)}</div>}
+        {review?.status === 'confirmed' ? <div className="import-notice">{t('ui.awards.confirmedNotice', { date: review.confirmed_at ? new Date(review.confirmed_at).toLocaleString() : '—' })}</div> : <div className="csv-warning">{t('ui.awards.finalListSuggestion')}</div>}
         <div className="award-editor-toolbar">
           <label className="field-label">Review Season
             <select value={managementSeasonId} onChange={(event) => setManagementSeasonId(event.target.value)}>
