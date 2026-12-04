@@ -54,15 +54,15 @@ export function UnitAwardsPanel({ unitId }: { unitId: number }) {
   }, [unitId])
 
   return <section className="awards-profile-section">
-    <div className="section-title-row"><div><p className="eyebrow">TITLES & ACHIEVEMENTS</p><h2>Competitive honours</h2></div>{title ? <span className={`title-badge title-${title.title_code.toLowerCase()}`}>{title.title_code}</span> : <span className="status-tag provisional">No Title yet</span>}</div>
+    <div className="section-title-row"><div><p className="eyebrow">TITLES & ACHIEVEMENTS</p><h2>Titles & Achievements</h2></div>{title ? <span className={`title-badge title-${title.title_code.toLowerCase()}`}>{title.title_code}</span> : <span className="status-tag provisional">No confirmed awards yet</span>}</div>
     {loading ? <div className="loading-panel">Đang tải danh hiệu và thành tích…</div> : error ? <div className="error-banner">{error}</div> : <>
       {title ? <div className="current-title-card">
         <div><span className="eyebrow">CURRENT TITLE · HIGHEST EVER</span><h3>{titleNames[title.title_code]} <span>{title.title_code}</span></h3><p>{title.season?.name ?? 'Season'} · Placement #{title.achieved_placement}</p></div>
         <span className={`title-emblem title-${title.title_code.toLowerCase()}`}>✦</span>
-      </div> : <div className="empty-preview">Unit này chưa được trao Title. Title chỉ được cấp sau khi Admin xác nhận Final List và thứ hạng Season.</div>}
+      </div> : <div className="empty-preview">No confirmed awards yet.</div>}
       <div className="awards-subgrid">
-        <div><h3>Title history</h3>{history.length ? <div className="award-history-list">{history.map((item) => <div className="award-history-row" key={item.id}><span className={`title-badge title-${item.title_code.toLowerCase()}`}>{item.title_code}</span><div><strong>{titleNames[item.title_code] ?? item.title_code}</strong><small>{item.season?.name ?? 'Season'} · Placement #{item.placement}</small></div><span className={item.is_upgrade ? 'delta-positive' : 'muted-caption'}>{item.is_upgrade ? 'UPGRADE' : 'RETAINED'}</span></div>)}</div> : <p className="section-note">Chưa có lịch sử cấp hoặc xét Title.</p>}</div>
-        <div><h3>Tournament achievements</h3>{achievements.length ? <div className="award-history-list">{achievements.map((item) => <div className="award-history-row" key={item.id}><span className="achievement-medal">★</span><div><strong>{achievementNames[item.achievement_code] ?? item.achievement_code}</strong><small>{item.season?.name ?? 'Season'} · Placement #{item.placement}</small></div></div>)}</div> : <p className="section-note">Chưa có Achievement chính thức.</p>}</div>
+        <div><h3>Title history</h3>{history.length ? <div className="award-history-list">{history.map((item) => <div className="award-history-row" key={item.id}><span className={`title-badge title-${item.title_code.toLowerCase()}`}>{item.title_code}</span><div><strong>{titleNames[item.title_code] ?? item.title_code}</strong><small>{item.season?.name ?? 'Season'} · Placement #{item.placement}</small></div><span className={item.is_upgrade ? 'delta-positive' : 'muted-caption'}>{item.is_upgrade ? 'UPGRADE' : 'RETAINED'}</span></div>)}</div> : <p className="section-note">No confirmed awards yet.</p>}</div>
+        <div><h3>Tournament achievements</h3>{achievements.length ? <div className="award-history-list">{achievements.map((item) => <div className="award-history-row" key={item.id}><span className="achievement-medal">★</span><div><strong>{achievementNames[item.achievement_code] ?? item.achievement_code}</strong><small>{item.season?.name ?? 'Season'} · Placement #{item.placement}</small></div></div>)}</div> : <p className="section-note">No confirmed awards yet.</p>}</div>
       </div>
     </>}
   </section>
@@ -100,12 +100,12 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     setError('')
     const db = supabase as any
     const [reviewResult, placementResult, titleResult, achievementResult, roundResult, seasonUnitsResult] = await Promise.all([
-      db.from('season_award_reviews').select('season_id,status,notes,confirmed_at').eq('season_id', managementSeasonId).maybeSingle(),
-      db.from('season_final_placements').select('unit_id,placement').eq('season_id', managementSeasonId).order('placement'),
+      isAdmin ? db.from('season_award_reviews').select('season_id,status,notes,confirmed_at').eq('season_id', managementSeasonId).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      isAdmin ? db.from('season_final_placements').select('unit_id,placement').eq('season_id', managementSeasonId).order('placement') : Promise.resolve({ data: [], error: null }),
       db.from('unit_titles').select('unit_id,title_code,achieved_season_id,achieved_placement,awarded_at,season:seasons(name)').order('awarded_at', { ascending: false }),
       db.from('unit_achievements').select('id,unit_id,season_id,achievement_code,placement,awarded_at,season:seasons(name),unit:units(name)').order('awarded_at', { ascending: false }),
-      db.from('rounds').select('id').eq('season_id', managementSeasonId).eq('round_number', 4).maybeSingle(),
-      db.from('season_units').select('unit_id').eq('season_id', managementSeasonId),
+      isAdmin ? db.from('rounds').select('id').eq('season_id', managementSeasonId).eq('round_number', 4).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      isAdmin ? db.from('season_units').select('unit_id').eq('season_id', managementSeasonId) : Promise.resolve({ data: [], error: null }),
     ])
     if (reviewResult.error || placementResult.error || titleResult.error || achievementResult.error || roundResult.error || seasonUnitsResult.error) {
       setError((reviewResult.error || placementResult.error || titleResult.error || achievementResult.error || roundResult.error || seasonUnitsResult.error).message)
@@ -146,7 +146,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     setLoading(false)
   }
 
-  useEffect(() => { void loadAwards() }, [managementSeasonId])
+  useEffect(() => { void loadAwards() }, [managementSeasonId, role])
 
   async function saveDraft() {
     if (!supabase || !isAdmin || !managementSeasonId || isConfirmed) return false
@@ -190,6 +190,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
   }
 
   return <div className="title-system-page">
+    {isAdmin && <>
     <section className="section-card">
       <div className="section-title-row"><div><p className="eyebrow">TOURNAMENT HONOURS</p><h2>Title & Achievement System</h2></div><span className={isConfirmed ? 'status-tag established' : 'status-tag provisional'}>{isConfirmed ? 'Officially confirmed' : 'Awaiting confirmation'}</span></div>
       <p className="section-note">Title chỉ đến từ Tournament, không đến từ Elo. Mỗi Unit giữ một Title cao nhất từng đạt; Title chỉ nâng cấp theo CM → UM → FM → TM. Achievements được lưu riêng theo từng Season.</p>
@@ -228,6 +229,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
         {isAdmin && currentSeason?.status !== 'completed' && <p className="table-footnote">Chỉ Season có trạng thái completed mới được xác nhận danh hiệu.</p>}
       </>}
     </section>
+    </>}
 
     <section className="section-card">
       <div className="section-title-row"><div><p className="eyebrow">GLOBAL TITLE HOLDERS</p><h2>Current Titles</h2></div><span className="muted-caption">{allTimeTitles.length} Units</span></div>
