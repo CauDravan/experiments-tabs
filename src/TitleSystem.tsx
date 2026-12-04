@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
+import { LocalizedTree } from './i18n'
 
 type Season = { id: string; name: string; season_number: number; status: string }
 type Unit = { id: number; name: string }
@@ -54,7 +55,7 @@ export function UnitAwardsPanel({ unitId }: { unitId: number }) {
     return () => { alive = false }
   }, [unitId])
 
-  return <section className="awards-profile-section">
+  return <LocalizedTree><section className="awards-profile-section">
     <div className="section-title-row"><div><p className="eyebrow">TITLES & ACHIEVEMENTS</p><h2>Titles & Achievements</h2></div>{title ? <span className={`title-badge title-${title.title_code.toLowerCase()}`}>{title.title_code}</span> : <span className="status-tag provisional">No confirmed awards yet</span>}</div>
     {loading ? <div className="loading-panel">Đang tải danh hiệu và thành tích…</div> : error ? <div className="error-banner">{error}</div> : <>
       {title ? <div className="current-title-card">
@@ -66,7 +67,7 @@ export function UnitAwardsPanel({ unitId }: { unitId: number }) {
         <div><h3>Tournament achievements</h3>{achievements.length ? <div className="award-history-list">{achievements.map((item) => <div className="award-history-row" key={item.id}><span className="achievement-medal">★</span><div><strong>{achievementNames[item.achievement_code] ?? item.achievement_code}</strong><small>{item.season?.name ?? 'Season'} · Placement #{item.placement}</small></div></div>)}</div> : <p className="section-note">No confirmed awards yet.</p>}</div>
       </div>
     </>}
-  </section>
+  </section></LocalizedTree>
 }
 
 export function TitleManagement({ seasons, seasonId, units, role }: {
@@ -234,7 +235,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     setPlacements((current) => current.map((row) => row.unit_id === unitId ? { ...row, placement: value === '' ? null : Number(value) } : row))
   }
 
-  return <div className="title-system-page">
+  return <LocalizedTree><div className="title-system-page">
     {isAdmin && <>
     <section className="section-card">
       <div className="section-title-row"><div><p className="eyebrow">TOURNAMENT HONOURS</p><h2>Title & Achievement System</h2></div><span className={isConfirmed ? 'status-tag established' : 'status-tag provisional'}>{isConfirmed ? 'Officially confirmed' : 'Awaiting confirmation'}</span></div>
@@ -291,5 +292,5 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
       <div className="section-title-row"><div><p className="eyebrow">PERMANENT RECORDS</p><h2>Tournament Achievements</h2></div><span className="muted-caption">{allAchievements.length} Records</span></div>
       {allAchievements.length ? <div className="table-wrap"><table><thead><tr><th>UNIT</th><th>ACHIEVEMENT</th><th>SEASON</th><th>PLACEMENT</th></tr></thead><tbody>{allAchievements.map((item) => <tr key={item.id}><td><strong>{item.unit?.name ?? unitById.get(item.unit_id) ?? `Unit #${item.unit_id}`}</strong></td><td>{achievementNames[item.achievement_code] ?? item.achievement_code}</td><td>{item.season?.name ?? 'Season'}</td><td>#{item.placement}</td></tr>)}</tbody></table></div> : <div className="empty-preview">Achievements sẽ xuất hiện tại đây sau khi Admin xác nhận một Season.</div>}
     </section>
-  </div>
+  </div></LocalizedTree>
 }
