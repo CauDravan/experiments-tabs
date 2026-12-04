@@ -4,6 +4,7 @@ import { useAuth } from './auth/AuthProvider'
 import { parseTournamentCsv, type CsvPreview } from './lib/csvImport'
 import { TitleManagement, UnitAwardsPanel } from './TitleSystem'
 import { AuthPanel } from './auth/AuthGate'
+import { FavoriteUnitButton } from './AccountUtilities'
 import { LocalizedTree, useLocale } from './i18n'
 
 type Season = { id: string; name: string; season_number: number; status: string }
@@ -509,7 +510,7 @@ function App() {
 
               {activeTab === 'units' && <>
                 {selectedUnit && <section className="section-card detail-card">
-                  <div className="section-title-row"><div><p className="eyebrow">UNIT PROFILE · ID {selectedUnit.id}</p><h2>{selectedUnit.name} <TitleBadge code={titleByUnitId.get(selectedUnit.id)} /></h2></div><button className="text-button" onClick={() => setSelectedUnitId(null)}>Close profile ×</button></div>
+                  <div className="section-title-row"><div><p className="eyebrow">UNIT PROFILE · ID {selectedUnit.id}</p><h2>{selectedUnit.name} <TitleBadge code={titleByUnitId.get(selectedUnit.id)} /></h2></div><FavoriteUnitButton unitId={selectedUnit.id} /><button className="text-button" onClick={() => setSelectedUnitId(null)}>Close profile ×</button></div>
                   <div className="stats-grid profile-stats">
                     <article className="stat-card"><span className="stat-label">CURRENT ELO</span><strong>{selectedUnitRating ? ratingText(selectedUnitRating.rating) : '1000.00'}</strong><small>{selectedUnitRating?.is_provisional ? 'Provisional' : 'All-time rating'}</small></article>
                     <article className="stat-card"><span className="stat-label">MATCHES</span><strong>{selectedUnitRating?.rated_matches ?? 0}</strong><small>Rated Matches</small></article>
