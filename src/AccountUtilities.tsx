@@ -78,7 +78,7 @@ export function AccountUtilities() {
 
 export function FavoriteUnitButton({ unitId }: {unitId:number}) {
   const {user}=useAuth(); const {locale}=useLocale(); const [saved,setSaved]=useState(false); const [busy,setBusy]=useState(false)
-  useEffect(()=>{let live=true; if(supabase&&user) void (supabase as any).from('user_favorites').select('unit_id').eq('user_id',user.id).eq('unit_id',unitId).maybeSingle().then(({data})=>{if(live)setSaved(!!data)}); else setSaved(false); return()=>{live=false}},[user?.id,unitId])
+  useEffect(()=>{let live=true; if(supabase&&user) void (supabase as any).from('user_favorites').select('unit_id').eq('user_id',user.id).eq('unit_id',unitId).maybeSingle().then(({data}: {data: unknown})=>{if(live)setSaved(!!data)}); else setSaved(false); return()=>{live=false}},[user?.id,unitId])
   if(!user||!supabase)return null
   return <button className="secondary-button" disabled={busy} onClick={async()=>{setBusy(true);const q=saved?(supabase as any).from('user_favorites').delete().eq('user_id',user.id).eq('unit_id',unitId):(supabase as any).from('user_favorites').insert({user_id:user.id,unit_id:unitId});const {error}=await q;if(!error)setSaved(!saved);setBusy(false)}}>{saved?'★':'☆'} {saved?(locale==='vi'?'Đã yêu thích':'Favorited'):(locale==='vi'?'Thêm yêu thích':'Add favorite')}</button>
 }
