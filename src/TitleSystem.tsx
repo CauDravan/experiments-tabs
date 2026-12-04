@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { LocalizedTree } from './i18n'
+import { LocalizedTree, useLocale } from './i18n'
 
 type Season = { id: string; name: string; season_number: number; status: string }
 type Unit = { id: number; name: string }
@@ -25,6 +25,7 @@ const achievementNames: Record<string, string> = {
 }
 
 export function UnitAwardsPanel({ unitId }: { unitId: number }) {
+  const { t } = useLocale()
   const [title, setTitle] = useState<TitleRow | null>(null)
   const [history, setHistory] = useState<TitleHistoryRow[]>([])
   const [achievements, setAchievements] = useState<AchievementRow[]>([])
@@ -76,6 +77,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
   units: Unit[]
   role: string | null
 }) {
+  const { t } = useLocale()
   const [managementSeasonId, setManagementSeasonId] = useState(seasonId)
   const [review, setReview] = useState<Review | null>(null)
   const [placements, setPlacements] = useState<PlacementRow[]>([])
@@ -171,9 +173,9 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
 
   async function saveDraft() {
     if (!supabase || !isAdmin || !managementSeasonId || isConfirmed) return false
-    if (!placements.length) { setError('Final List chưa có Unit nào.'); return false }
+    if (!placements.length) { setError(t('ui.awards.emptyFinalList')); return false }
     if (placements.some((row) => !Number.isInteger(row.placement) || (row.placement ?? 0) < 1)) {
-      setError('Hãy nhập thứ hạng hợp lệ (số nguyên từ 1 trở lên) cho tất cả Unit trong Final List.')
+      setError(t('ui.awards.invalidPlacements'))
       return false
     }
     setSaving(true); setError(''); setMessage('')
@@ -185,7 +187,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     const rows = placements.map((row) => ({ season_id: managementSeasonId, unit_id: row.unit_id, placement: row.placement }))
     const { error: insertError } = await db.from('season_final_placements').insert(rows)
     if (insertError) { setError(insertError.message); setSaving(false); return false }
-    setMessage('Đã lưu bản nháp Final List và thứ hạng.')
+    setMessage(t('ui.awards.draftSaved'))
     setSaving(false)
     await loadAwards()
     return true
@@ -200,7 +202,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     if (confirmError) setError(confirmError.message)
     else {
       const result = data as { units_awarded?: number; titles_upgraded?: number }
-      setMessage(`Đã xác nhận thành tích cho ${result.units_awarded ?? placements.length} Unit; ${result.titles_upgraded ?? 0} Title được cấp hoặc nâng cấp.`)
+      setMessage(t('ui.awards.confirmedCount', { units: result.units_awarded ?? placements.length, titles: result.titles_upgraded ?? 0 }))
       await loadAwards()
     }
     setSaving(false)
@@ -208,10 +210,10 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
 
   async function correctAwards() {
     if (!supabase || !isAdmin || !isConfirmed || !correctionMode) return
-    if (!correctionReason.trim()) { setError('Correction reason is required.'); return }
-    if (!correctionDiff.length) { setError('There are no changes to save.'); return }
+    if (!correctionReason.trim()) { setError(t('ui.awards.reasonRequired')); return }
+    if (!correctionDiff.length) { setError(t('ui.awards.noChanges')); return }
     if (placements.some((row) => !Number.isInteger(row.placement) || (row.placement ?? 0) < 1)) {
-      setError('Every Unit needs a valid positive integer placement.')
+      setError(t('ui.awards.invalidPlacement'))
       return
     }
     setSaving(true); setError(''); setMessage('')
@@ -223,7 +225,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     if (correctionError) setError(correctionError.message)
     else {
       const result = data as { affected_units?: number }
-      setMessage(`Đã cập nhật Final List và tính lại Title cho ${result.affected_units ?? 0} Unit. Audit history đã được lưu.`)
+      setMessage(t('ui.awards.correctedCount', { units: result.affected_units ?? 0 }))
       setCorrectionMode(false)
       setCorrectionReason('')
       await loadAwards()
@@ -248,7 +250,7 @@ export function TitleManagement({ seasons, seasonId, units, role }: {
     <section className="section-card">
       <div className="section-title-row"><div><p className="eyebrow">ADMIN WORKFLOW</p><h2>Review Season Final List</h2></div><div className="award-header-actions"><span className="muted-caption">{currentSeason?.name ?? 'No Season selected'} · {currentSeason?.status ?? ''}</span>{isConfirmed && !correctionMode && <button className="secondary-button" onClick={() => { setCorrectionMode(true); setCorrectionReason(''); setError(''); setMessage('') }}>Correct Awards</button>}</div></div>
       {loading ? <div className="loading-panel">Đang tải Final List…</div> : error ? <div className="error-banner">{error}</div> : <>
-        {review?.status === 'confirmed' ? <div className="import-notice">Season này đã được xác nhận ngày {review.confirmed_at ? new Date(review.confirmed_at).toLocaleString() : '—'}. Mọi thay đổi sau xác nhận sẽ được lưu vào audit history.</div> : <div className="csv-warning">Final List được gợi ý từ các Unit xuất hiện trong Round 4. Placement ban đầu được tính theo tổng điểm Battle (Win = 1, Draw = 0,5, Loss = 0); các Unit đồng điểm tự động có shared placement. Admin vẫn cần rà soát danh sách, bổ sung Unit nhận Bye nếu thiếu và kiểm tra thứ hạng trước khi xác nhận.</div>}
+        {review?.status === 'confirmed' ? <div className="import-notice">{t('ui.awards.confirmedNotice', { date: review.confirmed_at ? new Date(review.confirmed_at).toLocaleString() : '—' })}</div> : <div className="csv-warning">{t('ui.awards.finalListSuggestion)}</div>}
         <div className="award-editor-toolbar">
           <label className="field-label">Review Season
             <select value={managementSeasonId} onChange={(event) => setManagementSeasonId(event.target.value)}>
