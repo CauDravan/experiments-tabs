@@ -1672,6 +1672,10 @@ const messages: Record<string, Record<Locale, string>> = {
   "ui.import.filenameMismatch": {
     "en": "The file name must match the imported file: {{file}}",
     "vi": "Tên file phải khớp với bản Import: {{file}}"
+  },
+  "ui.labels.rank": {
+    "en": "Rank",
+    "vi": "Hạng"
   }
 }
 const sourceTextKeys: Record<string, string> = {
@@ -2237,7 +2241,7 @@ const sourceTextKeys: Record<string, string> = {
   "Đóng ×": "ui.close",
   "Close": "ui.close.18",
   "Đóng": "ui.close.18",
-  "Rank": "ui.rank.19",
+  "Rank": "ui.labels.rank",
   "Hạng": "ui.rank.19",
   "Rating": "ui.rating.20",
   "Round": "ui.round",
