@@ -142,3 +142,5 @@ footer{padding:25px 2px 5px;color:#a4a4aa;font-size:10px}footer span{float:right
 .import-detail .section-note{margin-top:-7px}
 .import-detail td{max-width:220px;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:620px){.import-actions{gap:8px}.import-detail{padding-top:14px}}
+
+.account-tools{display:grid;gap:16px;margin-top:22px}.account-tools .section-card{box-shadow:none}.favorite-list{display:grid;gap:8px;margin:12px 0}.favorite-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid #eeede8;font-size:12px}.form-label{display:block;margin:14px 0 7px;font-size:11px;font-weight:700;color:#666873}.account-tools textarea{width:100%;padding:12px;border:1px solid #e7e6e1;border-radius:8px;background:#fff;font:inherit;font-size:13px;resize:vertical}.report-row{padding:13px 0;border-bottom:1px solid #eeede8;font-size:12px}.report-row p{margin:6px 0;color:#777984;line-height:1.55;overflow-wrap:anywhere}.report-row small{color:#8b8c95}.report-row .award-actions{margin-top:10px;display:flex;gap:7px;flex-wrap:wrap}.account-tools h3{font-size:13px;margin:20px 0 8px}
