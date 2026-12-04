@@ -59,6 +59,22 @@ Object.assign(translations, {
   'No confirmed awards yet.':'Chưa có danh hiệu hoặc thành tích được xác nhận.','No changes yet.':'Chưa có thay đổi.','Cancel correction':'Hủy chỉnh sửa','Confirm correction':'Xác nhận chỉnh sửa','Correction reason is required.':'Correction reason is required.','There are no changes to save.':'There are no changes to save.','Every Unit needs a valid positive integer placement.':'Every Unit needs a valid positive integer placement.',
 })
 
+Object.assign(translations, {
+  LANGUAGE:'NGÔN NGỮ', Rounds:'Round', Matches:'Match', Units:'Unit', Unresolved:'Chưa xử lý', 'Load 10 more':'Tải thêm 10',
+  '01 · Tournament':'01 · Giải đấu','02 · Elo Ratings':'02 · Điểm Elo','03 · Titles & Achievements':'03 · Danh hiệu & Thành tích',
+  'CSV ROW':'DÒNG CSV',REASON:'LÝ DO',IDA:'ID A',IDB:'ID B','UNIT A':'UNIT A','UNIT B':'UNIT B',
+  'Close ×':'Đóng ×','Experiments · TABS project':'Experiments · Dự án TABS','Official data · Supabase workspace':'Dữ liệu chính thức · Supabase workspace',
+  'All matches →':'Tất cả Match →','All rounds':'Tất cả Round','View leaderboard →':'Xem bảng xếp hạng →',
+  'Search unit name or ID…':'Tìm tên Unit hoặc ID…','Search opponent…':'Tìm đối thủ…','Search opponents in Match History':'Tìm đối thủ trong lịch sử Match',
+  'Units: ':'Số Unit: ','Budget: ':'Ngân sách: ','Draws: ':'Số lượt hòa: ','Status: ':'Trạng thái: ','Notes: ':'Ghi chú: ',
+  'Season data':'Dữ liệu Season','Import destination · ':'Đích import · ','Choose a target Season for imports':'Chọn Season đích để import',
+  'View ':'Xem ',' wins':' thắng','Showing ':'Đang hiển thị ',' of ':' trên tổng số ',' matches':' Match',
+  'WIN':'THẮNG','LOSS':'THUA','DRAW':'HÒA','UNDECIDED':'CHƯA PHÂN ĐỊNH',
+  'Not selected':'Chưa tham gia','Established':'Đã xác lập','Adjudicated':'Được phân xử','Pending':'Chờ xử lý',
+  'Select a Round to view its filtered Match list.':'Chọn Round để xem danh sách Match đã lọc.',
+  'No Matches match this filter.':'Không có Match phù hợp với bộ lọc này.',
+  'TABS · SOLO UNIT':'TABS · UNIT ĐƠN','TABS · TOURNAMENT TRACKER':'TABS · THEO DÕI GIẢI ĐẤU',
+})
 const reverseTranslations = Object.fromEntries(Object.entries(translations).map(([en, vi]) => [vi, en]))
 function detectLocale(): Locale {
   if (typeof window === 'undefined') return 'en'
