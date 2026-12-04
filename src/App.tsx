@@ -70,7 +70,7 @@ const number = (value: number | null | undefined) => Number(value ?? 0)
 const ratingText = (value: number) => number(value).toFixed(2)
 
 function App() {
-  const { locale, setLocale } = useLocale()
+  const { locale, setLocale, t } = useLocale()
   const [activeTab, setActiveTab] = useState<Tab>('overview')
   const [seasons, setSeasons] = useState<Season[]>([])
   const [seasonId, setSeasonId] = useState('')
@@ -121,7 +121,7 @@ function App() {
         .order('season_number', { ascending: false })
       if (!alive) return
       if (seasonError) {
-        setError('Không thể tải Season: ' + seasonError.message)
+        setError(t('ui.errors.loadSeason', { message: seasonError.message }))
         setLoading(false)
         return
       }
@@ -148,7 +148,7 @@ function App() {
       if (!alive) return
       const firstError = unitResult.error || seasonUnitResult.error || roundResult.error || ratingResult.error || historyResult.error || importResult.error || unresolvedResult.error || titleResult.error
       if (firstError) {
-        setError('Không thể tải dữ liệu Season: ' + firstError.message)
+        setError(t('ui.errors.loadSeasonData', { message: firstError.message }))
         setLoading(false)
         return
       }
@@ -163,7 +163,7 @@ function App() {
           .order('source_row', { ascending: true, nullsFirst: false })
         if (!alive) return
         if (matchError) {
-          setError('Không thể tải Match: ' + matchError.message)
+          setError(t('ui.errors.loadMatches', { message: matchError.message }))
           setLoading(false)
           return
         }
@@ -207,7 +207,7 @@ function App() {
         .order('created_at', { ascending: false })
       if (!alive) return
       if (error) {
-        setUnitMatchHistoryError('Không thể tải Match History: ' + error.message)
+        setUnitMatchHistoryError(t('ui.errors.loadMatchHistory', { message: error.message }))
         setUnitMatchHistory([])
       } else {
         setUnitMatchHistory((data ?? []) as unknown as UnitMatchHistory[])
@@ -254,7 +254,7 @@ function App() {
       })
       if (error) throw error
       const result = data as { season_name?: string; matches?: number; units?: number; unresolved?: number }
-      setImportMessage(`Đã nhập ${result.season_name ?? 'Season mới'}: ${result.matches ?? csvPreview.totalMatches} Match, ${result.units ?? csvPreview.units} Unit, ${result.unresolved ?? csvPreview.unresolvedRecords.length} Unresolved record. CSV gốc đã được lưu vào Storage và Elo đã cập nhật.`)
+      setImportMessage(t('ui.import.completed', { season: result.season_name ?? t('ui.labels.newSeason'), matches: result.matches ?? csvPreview.totalMatches, units: result.units ?? csvPreview.units, unresolved: result.unresolved ?? csvPreview.unresolvedRecords.length }))
       setCsvFile(null); setCsvPreview(null)
       window.setTimeout(() => window.location.reload(), 1200)
     } catch (err) {
@@ -291,7 +291,7 @@ function App() {
       const { error: updateError } = await supabase.from('csv_imports').update({ storage_path: uploadedPath }).eq('id', item.id)
       if (updateError) throw updateError
       setImports((current) => current.map((entry) => entry.id === item.id ? { ...entry, storage_path: uploadedPath } : entry))
-      setImportMessage(`Đã lưu file CSV gốc cho ${item.file_name}.`)
+      setImportMessage(t('ui.import.archived', { file: item.file_name }))
     } catch (err) {
       if (uploadedPath) {
         const { error: cleanupError } = await supabase.storage.from('csv-imports').remove([uploadedPath])
@@ -461,7 +461,7 @@ function App() {
         </header>
         <div className="content">
           <div className="page-heading">
-            <div><p className="eyebrow">TABS · TOURNAMENT TRACKER</p><h1>{pageTitle[activeTab]}</h1><p className="subtitle">{['overview', 'tournament', 'units'].includes(activeTab) ? (currentSeason ? currentSeason.name + ' · ' + currentSeason.status + ' · Season data' : 'Season-specific data') : activeTab === 'elo' ? 'All-time ratings and history across every Season' : activeTab === 'titles' ? 'Current official Titles and achievements across all Seasons' : activeTab === 'imports' ? (currentSeason ? 'Import destination · ' + currentSeason.name : 'Choose a target Season for imports') : activeTab === 'about' ? 'The people behind this project' : activeTab === 'account' ? 'Manage your access to the workspace' : 'A long-running solo battle experiment in TABS'}</p></div>
+            <div><p className="eyebrow">TABS · TOURNAMENT TRACKER</p><h1>{pageTitle[activeTab]}</h1><p className="subtitle">{['overview', 'tournament', 'units'].includes(activeTab) ? (currentSeason ? `${currentSeason.name} · ${currentSeason.status} · ${t('ui.subtitle.seasonData')}` : t('ui.subtitle.seasonData')) : activeTab === 'elo' ? 'All-time ratings and history across every Season' : activeTab === 'titles' ? 'Current official Titles and achievements across all Seasons' : activeTab === 'imports' ? (currentSeason ? t('ui.subtitle.importDestination', { season: currentSeason.name }) : t('ui.import.chooseTargetSeason')) : activeTab === 'about' ? 'The people behind this project' : activeTab === 'account' ? 'Manage your access to the workspace' : 'A long-running solo battle experiment in TABS'}</p></div>
             <span className="live-indicator"><i /> SUPABASE DATA</span>
           </div>
 
@@ -541,7 +541,7 @@ function App() {
                         {progressionMode === 'elo' ? <><span>{ratingText(historyChartPoints[activeChartPoint].rating_before)} → {ratingText(historyChartPoints[activeChartPoint].rating_after)} Elo</span><b className={historyChartPoints[activeChartPoint].delta >= 0 ? 'delta-positive' : 'delta-negative'}>{historyChartPoints[activeChartPoint].delta >= 0 ? '+' : ''}{ratingText(historyChartPoints[activeChartPoint].delta)}</b></> : <b>Rank #{historyChartPoints[activeChartPoint].rank} of {units.length}</b>}
                       </div>}
                     </div>
-                    <div className="chart-legend"><span>Trục X: Season / Round</span><span>Trục Y: {progressionMode === 'elo' ? 'Elo' : `Rank among ${units.length} Units`}</span><span>Chọn điểm để mở Round</span></div>
+                    <div className="chart-legend"><span>Trục X: Season / Round</span><span>Trục Y: {progressionMode === 'elo' ? 'Elo' : t('ui.elo.rankAmong', { total: units.length })}</span><span>Chọn điểm để mở Round</span></div>
                   </> : <div className="empty-preview">Chưa có dữ liệu Elo history cho Unit này.</div>}
                   <div className="section-title-row"><div><p className="eyebrow">MATCH HISTORY</p><h2>Opponents across Seasons</h2></div><span className="muted-caption">{unitMatchHistory.length} Matches</span></div>
                   <div className="match-history-toolbar"><input className="search-input" value={matchHistorySearch} onChange={(event) => { setMatchHistorySearch(event.target.value); setMatchHistoryLimit(10) }} placeholder="Search opponent…" aria-label="Search opponents in Match History" /></div>
@@ -561,7 +561,7 @@ function App() {
                         <span className={delta === null ? 'match-history-elo muted-caption' : delta >= 0 ? 'match-history-elo delta-positive' : 'match-history-elo delta-negative'}>{delta === null ? 'Not rated' : `${delta >= 0 ? '+' : ''}${ratingText(delta)}`}</span>
                       </button>
                     })}
-                    {(() => { const filteredCount = unitMatchHistory.filter((match) => { const opponentId = match.unit_a_id === selectedUnit.id ? match.unit_b_id : match.unit_a_id; return (unitById.get(opponentId) ?? `Unit #${opponentId}`).toLowerCase().includes(matchHistorySearch.trim().toLowerCase()) }).length; return <div className="match-history-pagination"><span className="muted-caption">Showing {Math.min(matchHistoryLimit, filteredCount)} of {filteredCount} matches</span>{matchHistoryLimit < filteredCount && <button type="button" className="secondary-button" onClick={() => setMatchHistoryLimit((current) => current + 10)}>Load 10 more</button>}</div> })()}
+                    {(() => { const filteredCount = unitMatchHistory.filter((match) => { const opponentId = match.unit_a_id === selectedUnit.id ? match.unit_b_id : match.unit_a_id; return (unitById.get(opponentId) ?? `Unit #${opponentId}`).toLowerCase().includes(matchHistorySearch.trim().toLowerCase()) }).length; return <div className="match-history-pagination"><span className="muted-caption">{t('ui.matchHistory.pagination', { shown: Math.min(matchHistoryLimit, filteredCount), total: filteredCount })}</span>{matchHistoryLimit < filteredCount && <button type="button" className="secondary-button" onClick={() => setMatchHistoryLimit((current) => current + 10)}>Load 10 more</button>}</div> })()}
                   </div> : <div className="empty-preview">{matchHistorySearch ? 'No opponents match your search.' : 'Chưa có Match History cho Unit này.'}</div>}
                   <UnitAwardsPanel unitId={selectedUnit.id} />
                 </section>}
@@ -570,7 +570,7 @@ function App() {
                 <div className="table-wrap"><table><thead><tr><th>ID</th><th>UNIT</th><th>SEASON STATUS</th><th>ELO</th><th>MATCHES</th><th>W-D-L</th></tr></thead><tbody>
                   {filteredUnits.map((unit) => { const rating = ratingById.get(unit.id); const participant = seasonUnits.find((entry) => entry.unit_id === unit.id); return <tr key={unit.id}><td>{unit.id}</td><td><button className="table-link" onClick={() => setSelectedUnitId(unit.id)}><span className="unit-name-line"><strong>{unit.name}</strong><TitleBadge code={titleByUnitId.get(unit.id)} /></span></button></td><td>{participant?.status ?? 'Not selected'}</td><td className="rating-cell">{rating ? ratingText(rating.rating) : '—'}</td><td>{rating?.rated_matches ?? 0}</td><td>{rating ? rating.wins + '-' + number(rating.draws) + '-' + rating.losses : '0-0-0'}</td></tr> })}
                 </tbody></table></div>
-                <div className="table-footnote">Showing {filteredUnits.length} of {units.length} units.</div>
+                <div className="table-footnote">{t('ui.unitRoster.pagination', { shown: filteredUnits.length, total: units.length })}</div>
                 </section>
               </>}
 
