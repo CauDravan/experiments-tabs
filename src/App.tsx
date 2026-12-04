@@ -644,6 +644,7 @@ function MatchTable({ matches, unitById, titleByUnitId, roundById, showRound = f
   showRound?: boolean
   onSelect?: (match: Match) => void
 }) {
+  const { t } = useLocale()
   return <LocalizedTree><div className="table-wrap"><table><thead><tr>{showRound && <th>ROUND</th>}<th>UNIT A</th><th>SCORE</th><th>UNIT B</th><th>RESULT</th><th>ADVANCES</th><th>STATUS</th></tr></thead><tbody>
     {matches.map((match) => <tr key={match.id} className={onSelect ? 'clickable-row' : undefined} onClick={() => onSelect?.(match)} tabIndex={onSelect ? 0 : undefined} onKeyDown={(event) => { if (onSelect && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); onSelect(match) } }}>
       {showRound && <td>{roundById?.get(match.round_id)?.name ?? '—'}</td>}
