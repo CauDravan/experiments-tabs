@@ -2336,7 +2336,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const value = useMemo<LocaleContextValue>(() => ({
     locale,
     setLocale,
-    t: (key, values) => { const template = messages[key]?.[locale] ?? key; return values ? template.replace(/\\{\\{(\\w+)\\}\\}/g, (_, name: string) => String(values[name] ?? '')) : template },
+    t: (key, values) => { const template = messages[key]?.[locale] ?? key; return values ? template.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name] ?? '')) : template },
   }), [locale])
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
 }
