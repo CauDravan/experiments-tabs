@@ -1640,6 +1640,38 @@ const messages: Record<string, Record<Locale, string>> = {
   "ui.status.confirmed": {
     "en": "confirmed",
     "vi": "Đã xác nhận"
+  },
+  "ui.round.viewMatches": {
+    "en": "View {{round}} matches",
+    "vi": "Xem các Match của {{round}}"
+  },
+  "ui.chart.historyAccessibleLabel": {
+    "en": "Interactive {{metric}} history chart for {{unit}}",
+    "vi": "Biểu đồ lịch sử {{metric}} tương tác của {{unit}}"
+  },
+  "ui.chart.pointAccessibleLabel": {
+    "en": "{{season}} {{round}}: Elo {{rating}}, change {{delta}}",
+    "vi": "{{season}} {{round}}: Elo {{rating}}, thay đổi {{delta}}"
+  },
+  "ui.chart.pointEloTitle": {
+    "en": "{{rating}} Elo",
+    "vi": "{{rating}} Elo"
+  },
+  "ui.chart.pointRankTitle": {
+    "en": "Rank #{{rank}} of {{total}}",
+    "vi": "Hạng #{{rank}} trên {{total}}"
+  },
+  "ui.match.unitWins": {
+    "en": "{{unit}} wins",
+    "vi": "{{unit}} thắng"
+  },
+  "ui.import.fileSizeReplace": {
+    "en": "{{size}} KB · Click to replace file",
+    "vi": "{{size}} KB · Nhấn để thay file"
+  },
+  "ui.import.filenameMismatch": {
+    "en": "The file name must match the imported file: {{file}}",
+    "vi": "Tên file phải khớp với bản Import: {{file}}"
   }
 }
 const sourceTextKeys: Record<string, string> = {
