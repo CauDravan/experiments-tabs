@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react'
+import React, { createContext, useContext, useMemo, useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 
 export type Locale = 'en' | 'vi'
@@ -321,7 +321,8 @@ Object.assign(translations, {
 const reverseTranslations = Object.fromEntries(Object.entries(translations).map(([en, vi]) => [vi, en]))
 function detectLocale(): Locale {
   if (typeof window === 'undefined') return 'en'
-  const stored = window.localStorage.getItem('tabs-locale')
+  let stored: string | null = null
+  try { stored = window.localStorage.getItem('tabs-locale') } catch { /* Storage may be unavailable; use browser language. */ }
   if (stored === 'en' || stored === 'vi') return stored
   const languages = navigator.languages?.length ? navigator.languages : [navigator.language]
   return languages.some((language) => language.toLowerCase().startsWith('vi')) ? 'vi' : 'en'
@@ -329,7 +330,8 @@ function detectLocale(): Locale {
 const LocaleContext = createContext<LocaleContextValue | null>(null)
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(detectLocale)
-  const setLocale = (next: Locale) => { window.localStorage.setItem('tabs-locale', next); setLocaleState(next) }
+  useEffect(() => { document.documentElement.lang = locale }, [locale])
+  const setLocale = (next: Locale) => { try { window.localStorage.setItem('tabs-locale', next) } catch { /* The selected locale still applies for this session. */ } setLocaleState(next) }
   const value = useMemo<LocaleContextValue>(() => ({ locale, setLocale, t: (input) => locale === 'en' ? (reverseTranslations[input] ?? input) : (translations[input] ?? input) }), [locale])
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>
 }
