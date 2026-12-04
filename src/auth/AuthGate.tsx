@@ -47,7 +47,7 @@ export function AuthPanel() {
   }
 
   if (user) {
-    return <div className="auth-inline-panel">
+    return <LocalizedTree><div className="auth-inline-panel">
       <p className="eyebrow">SIGNED IN</p>
       <h2>Your account</h2>
       <p>{user.email}</p>
@@ -56,10 +56,10 @@ export function AuthPanel() {
         <button className="secondary-button" type="button" disabled={busy} onClick={() => void signOut().catch((cause) => setError(cause instanceof Error ? cause.message : 'Không thể đăng xuất.'))}>Đăng xuất</button>
       </div>
       {error && <p className="auth-error" role="alert">{error}</p>}
-    </div>
+    </div></LocalizedTree>
   }
 
-  return <div className="auth-inline-panel">
+  return <LocalizedTree><div className="auth-inline-panel">
     <p className="eyebrow">OPTIONAL ACCOUNT</p>
     <h2>{mode === 'signin' ? 'Chào mừng trở lại' : 'Tạo tài khoản'}</h2>
     <p>Không cần tài khoản để xem dữ liệu Tournament và Elo. Đăng nhập nếu bạn có quyền quản lý hoặc muốn sử dụng các tiện ích dành cho tài khoản.</p>
