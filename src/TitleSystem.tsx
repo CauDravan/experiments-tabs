@@ -25,7 +25,6 @@ const achievementNames: Record<string, string> = {
 }
 
 export function UnitAwardsPanel({ unitId }: { unitId: number }) {
-  const { t } = useLocale()
   const [title, setTitle] = useState<TitleRow | null>(null)
   const [history, setHistory] = useState<TitleHistoryRow[]>([])
   const [achievements, setAchievements] = useState<AchievementRow[]>([])
