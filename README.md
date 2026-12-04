@@ -1,17 +1,17 @@
 # Experiments — TABS
 
-A personal React + TypeScript dashboard for the TABS (Totally Accurate Battle Simulator) Solo Unit Tournament. It stores tournament data, tracks all-time Elo ratings, manages official Titles and Achievements, and provides an audit trail for Season CSV imports.
+A web dashboard for the TABS (Totally Accurate Battle Simulator) Solo Unit Tournament. It manages tournament records, all-time Elo ratings, Season awards, and CSV import history.
 
-The website is now in its **long-term operation phase**. TABS has reached **Season 05 (SS5)**, with **Season 10 (SS10)** as the long-term target. The immediate priority is continuing the experiments; website changes will be made when a real issue or need appears.
+The website is in its long-term operation phase. The current experiment dataset has reached **SS5**, with **SS10** as the long-term target. Development is maintenance-focused: continue the experiments and change the website when a concrete issue or need appears.
 
-## Stack
+## Technology
 
-- React + TypeScript + Vite
-- Supabase Auth, Postgres, Row Level Security (RLS), and private Storage
-- Vercel deployment
+- React, TypeScript, and Vite
+- Supabase Auth, PostgreSQL, Row Level Security (RLS), and private Storage
+- Vercel
 - PapaParse for CSV parsing
 
-## Getting started
+## Run locally
 
 ```bash
 npm install
@@ -19,88 +19,74 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Fill in `.env.local` with the Supabase project URL and publishable key:
+Set the following values in `.env.local`:
 
 ```env
 VITE_SUPABASE_URL=https://your-project-ref.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
 ```
 
-Never put a Supabase service-role key in frontend environment variables or commit secrets.
+Never expose a Supabase service-role key in frontend code, frontend environment variables, or Git.
 
-## Current functionality
-
-### Accounts and permissions
-
-- Supabase email/password sign-in and sign-up.
-- New accounts receive the default `viewer` role through the database profile trigger.
-- Viewer/Admin authorization is enforced by Supabase RLS; frontend role checks only control which UI actions are shown.
-- Viewers can inspect tournament, unit, Elo, confirmed Title/Achievement, and import-history data.
-- Admin-only workflows include CSV import/archive and Season award review/confirmation.
-
-### Dashboard and tournament
-
-- The dashboard reads Seasons, Units, Season participants, Rounds, Matches, Elo ratings, award data, and CSV import history from Supabase.
-- Overview shows Season statistics, Round progress, leading Elo units, and Match records.
-- Tournament view supports Round filtering and displays official Match outcomes, Unit names, quantities, winners, and adjudicated status.
-- Navigation connects Round summaries to filtered Tournament views and Match rows to Match detail.
-- **Terminology:** a Battle is one individual battle; a Match is a head-to-head series of up to five Battles (BO5); a Round is a stage containing Matches.
-- **Round 4 is Single Match Round Robin:** every pair of participating Units plays exactly one Match, and that Match can contain up to five Battles. It is not one Battle per pair.
-
-### Units, profiles, and Elo
-
-- Units view lists the global roster and Season participation with Elo summary; it supports searching by Unit name or ID.
-- Unit profiles show current Elo, rated Matches, W-D-L, Peak Elo, Elo progression, Match history across Seasons, and official Titles/Achievements.
-- Elo progression is based on `elo_history` snapshots at the end of each Round, not individual Match points.
-- Match history combines tournament and Elo result data across all Seasons.
-- Elo leaderboard is **all-time**: ratings continue across Seasons and are not reset when the Season selector changes.
-- The Elo UI is read-only; it does not expose the destructive full-rebuild Elo RPC.
-- Confirmed K-factor policy: K=32 while either Unit has fewer than 20 rated Matches; K=20 only when both Units have at least 20 rated Matches.
-- Match records with `status = adjudicated` and `status = continue` are excluded from Elo; the original Tournament records remain stored. Void and other statuses follow the Elo engine's explicit eligibility rules.
-
-### Titles and Achievements
-
-- Supabase stores Season award reviews, Final List placements, permanent Achievements, current Titles, and Title history.
-- Admin can review the Final List, edit placements, add/remove Season participants, save a draft, and confirm a completed Season.
-- Viewer can read confirmed awards but cannot edit or confirm them.
-- Current Title rules: Top 1 = TM, Top 2 = FM, Top 3 = UM, remaining Final List = CM; a Unit holds one current highest Title.
-- Title upgrades only: CM → UM → FM → TM. Shared placements are allowed. Elo never grants a Title.
-- Historical awards are not inferred or auto-granted; Admin confirmation is required.
-
-### CSV import and archive
-
-- Admin-only import from the Imports tab; viewers can inspect import history but cannot upload or access private source files.
-- Accepts the four side-by-side Round blocks in the TABS CSV format (11 columns per Round).
-- Client preview validates headers, numeric fields, Unit IDs/names, Winner IDs, statuses, BO5 maximum, and Round 4 one-Match-per-pair round-robin coverage.
-- A PostgreSQL import RPC rechecks authorization and critical validation, then creates the next Season, four Rounds, Season participants, Match rows, and import audit row in one transaction.
-- Elo recalculation runs within the import transaction. If validation or Elo processing fails, the database transaction rolls back.
-- Original CSV bytes are stored in the private `csv-imports` Storage bucket. The validated import RPC records the object path in `csv_imports`; failed imports trigger best-effort object cleanup.
-- Import history provides per-import details, unresolved source rows, and Admin-only signed download links. Admin can attach the exact original CSV to older imports that do not yet have a Storage path.
-- Re-importing a previously imported file name is blocked.
-
-## Build and preview
+Build and preview the production bundle:
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Long-term project status
+## Features
+
+### Dashboard and Tournament
+
+- Season overview, Round progress, Match records, and participating Units.
+- Tournament results with Round filtering and Match details.
+- Navigation from Round summaries to filtered Tournament views and from Match rows to Match details.
+- **Terminology:** a Battle is one individual battle; a Match is a head-to-head series of up to five Battles (BO5); a Round is a stage containing Matches.
+- **Round 4 — Single Match Round Robin:** every pair of participating Units plays exactly one Match. That Match may contain up to five Battles.
+
+### Units and Elo
+
+- Global Unit roster, Season participation, search, and Unit profiles.
+- Profiles include current Elo, rated-Match count, W-D-L, Peak Elo, Elo progression, Match history, Titles, and Achievements.
+- Elo is all-time and continues across Seasons; changing the Season filter does not reset ratings.
+- Elo progression uses end-of-Round snapshots.
+- K-factor: K=32 while either Unit has fewer than 20 rated Matches; K=20 only when both Units have at least 20 rated Matches.
+- Matches with `adjudicated` or `continue` status are excluded from Elo. Their Tournament records are retained.
+
+### Titles and Achievements
+
+- Season award review, Final List placements, permanent Achievements, current Titles, and Title history.
+- Admin confirms a completed Season before awards are granted.
+- Current Title tiers: Top 1 = TM, Top 2 = FM, Top 3 = UM, remaining Final List = CM.
+- A Unit holds one current highest Title. Titles can only be upgraded (CM → UM → FM → TM); shared placements are allowed. Elo does not grant Titles.
+
+### CSV import and archive
+
+- CSV import is available to Admins; Viewers can inspect import history.
+- Supports the TABS CSV format with four side-by-side Round blocks.
+- Client-side preview validates the structure, Unit references, results, statuses, BO5 limit, and Round 4 round-robin coverage.
+- A database import transaction creates the Season, Rounds, participants, Matches, and audit record, then recalculates Elo. A failure rolls back the transaction.
+- Original CSV files are stored in the private `csv-imports` Storage bucket. Admins can access source files and import details; Viewers cannot access private files.
+
+## Accounts and permissions
+
+- Email/password authentication through Supabase.
+- New accounts receive the `viewer` role by default.
+- Viewer/Admin authorization is enforced by database permissions and RLS. Frontend role checks only control the displayed interface.
+- Viewers can inspect tournament, Unit, Elo, confirmed award, and import-history data.
+- Admin-only operations include CSV import/archive and Season award review/confirmation.
+
+## Data and security notes
+
+- Keep database schema changes and migrations in source control.
+- Sensitive write operations must validate Admin authorization in the database, not only in the frontend.
+- Preserve historical Season and Match records. Do not re-import an existing Season or run a full Elo rebuild without a clear reason and a reviewed recovery plan.
+- Never commit secrets or service-role credentials.
+
+## Project status
 
 - Current experiment progress: **SS5**.
 - Long-term target: **SS10**.
-- The website is considered sufficiently useful for ongoing experiments; feature development is no longer the main activity.
-- Continue running experiments and return to website development when an issue or concrete need is discovered.
-- Keep changes focused, preserve historical Season data, and verify build plus Viewer/Admin permissions after relevant changes.
-
-### Small UI polish backlog
-
-- [ ] Add a website favicon.
-- [ ] Review and complete metadata (page title, description, Open Graph metadata, and browser theme color as appropriate).
-- [ ] Adjust the FM Title color so it is more visually distinct from CM.
-
-These are minor polish items, not blockers for continuing the experiments.
-
-## Learning goals
-
-This is the first personal website built for a specific need with both a frontend and backend. Maintaining it is also a hands-on learning project covering frontend development, backend workflows, relational database design, authentication, authorization, data validation, deployment, and long-term maintenance.
+- The site is intended for ongoing use; prioritize reliability and maintenance over speculative features.
+- Small visual polish items may be addressed when convenient, but they are not blockers for running experiments.
