@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useAuth } from './AuthProvider'
 import { LocalizedTree, useLocale } from '../i18n'
+import { AccountUtilities } from '../AccountUtilities'
 
 /** Public pages remain accessible without a session. */
 export function AuthGate({ children }: { children: ReactNode }) {
@@ -53,6 +54,8 @@ export function AuthPanel() {
       <h2>Your account</h2>
       <p>{user.email}</p>
       <span className="status-tag established">{role === 'admin' ? 'ADMIN' : 'VIEWER'}</span>
+      <p className="table-footnote">{t('ui.account.createdAt')}: {user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}</p>
+      <AccountUtilities />
       <div className="award-actions">
         <button className="secondary-button" type="button" disabled={busy} onClick={() => void signOut().catch((cause) => setError(cause instanceof Error ? cause.message : t('ui.auth.signOutError')))}>Đăng xuất</button>
       </div>
