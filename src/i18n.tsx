@@ -1676,6 +1676,30 @@ const messages: Record<string, Record<Locale, string>> = {
   "ui.labels.rank": {
     "en": "Rank",
     "vi": "Hạng"
+  },
+  "ui.project.sectionTournament": {
+    "en": "01 · Tournament",
+    "vi": "01 · Giải đấu"
+  },
+  "ui.project.sectionElo": {
+    "en": "02 · Elo Ratings",
+    "vi": "02 · Điểm Elo"
+  },
+  "ui.project.sectionTitles": {
+    "en": "03 · Titles & Achievements",
+    "vi": "03 · Danh hiệu & Thành tích"
+  },
+  "ui.project.workspace": {
+    "en": "Official data · Supabase workspace",
+    "vi": "Dữ liệu chính thức · Không gian làm việc Supabase"
+  },
+  "ui.project.context": {
+    "en": "Experiments · TABS project",
+    "vi": "Experiments · Dự án TABS"
+  },
+  "ui.accessibility.languageSelector": {
+    "en": "Language selector",
+    "vi": "Bộ chọn ngôn ngữ"
   }
 }
 const sourceTextKeys: Record<string, string> = {
@@ -2278,7 +2302,13 @@ const sourceTextKeys: Record<string, string> = {
   "void": "ui.status.void",
   "voided": "ui.status.voided",
   "draft": "ui.status.draft",
-  "confirmed": "ui.status.confirmed"
+  "confirmed": "ui.status.confirmed",
+  "01 · Tournament": "ui.project.sectionTournament",
+  "02 · Elo Ratings": "ui.project.sectionElo",
+  "03 · Titles & Achievements": "ui.project.sectionTitles",
+  "Official data · Supabase workspace": "ui.project.workspace",
+  "Experiments · TABS project": "ui.project.context",
+  "Language selector": "ui.accessibility.languageSelector"
 }
 
 function detectLocale(): Locale {
