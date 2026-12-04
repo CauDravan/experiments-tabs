@@ -410,21 +410,31 @@ function App() {
           <span className="brand-mark">⚔</span>
           <span><strong>Experiments</strong><small>TABS · SOLO UNIT</small></span>
         </a>
-        <div className="nav-label">TOURNAMENT</div>
-        <button className={activeTab === 'overview' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('overview')}>▦ <span>Overview</span></button>
-        <button className={activeTab === 'tournament' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('tournament')}>♜ <span>Results</span></button>
-        <button className={activeTab === 'units' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('units')}>♟ <span>Unit Roster</span></button>
-        <div className="nav-label">INFORMATION</div>
-        <button className={activeTab === 'experiment' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('experiment')}>◈ <span>Experiment</span></button>
-        <button className={activeTab === 'elo' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('elo')}>↗ <span>Elo Ratings</span></button>
-        <div className="nav-label">MANAGEMENT</div>
-        <button className={activeTab === 'titles' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('titles')}>★ <span>Titles</span></button>
-        {user && <button className={activeTab === 'imports' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('imports')}>⇧ <span>Imports</span></button>}
-        <div className="nav-label">PROJECT</div>
-        <button className={activeTab === 'about' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('about')}>ⓘ <span>About Us</span></button>
-        <a className="nav-item nav-link" href="https://app.notion.com/p/teamcats/TABS-425ff8c2399b805b8eeefc21dfc3a421" target="_blank" rel="noreferrer">↗ <span>Resources</span></a>
-        <div className="nav-label">ACCOUNT</div>
-        <button className={activeTab === 'account' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('account')}>♙ <span>{user ? 'Profile' : 'Sign in / Register'}</span></button>
+        <div className="nav-group">
+          <div className="nav-label">TOURNAMENT</div>
+          <button className={activeTab === 'overview' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('overview')}>▦ <span>Overview</span></button>
+          <button className={activeTab === 'tournament' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('tournament')}>♜ <span>Results</span></button>
+          <button className={activeTab === 'units' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('units')}>♟ <span>Unit Roster</span></button>
+        </div>
+        <div className="nav-group">
+          <div className="nav-label">INFORMATION</div>
+          <button className={activeTab === 'experiment' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('experiment')}>◈ <span>Experiment</span></button>
+          <button className={activeTab === 'elo' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('elo')}>↗ <span>Elo Ratings</span></button>
+        </div>
+        <div className="nav-group">
+          <div className="nav-label">MANAGEMENT</div>
+          <button className={activeTab === 'titles' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('titles')}>★ <span>Titles</span></button>
+          {user && <button className={activeTab === 'imports' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('imports')}>⇧ <span>Imports</span></button>}
+        </div>
+        <div className="nav-group">
+          <div className="nav-label">PROJECT</div>
+          <button className={activeTab === 'about' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('about')}>ⓘ <span>About Us</span></button>
+          <a className="nav-item nav-link" href="https://app.notion.com/p/teamcats/TABS-425ff8c2399b805b8eeefc21dfc3a421" target="_blank" rel="noreferrer">↗ <span>Resources</span></a>
+        </div>
+        <div className="nav-group">
+          <div className="nav-label">ACCOUNT</div>
+          <button className={activeTab === 'account' ? 'nav-item active' : 'nav-item'} onClick={() => setActiveTab('account')}>♙ <span>{user ? 'Profile' : 'Sign in / Register'}</span></button>
+        </div>
         <div className="sidebar-bottom"><span className="status-dot" /> Live database<small>Synced from Supabase</small></div>
       </aside>
 
