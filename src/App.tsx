@@ -192,6 +192,12 @@ function App() {
   }, [selectedUnitId])
 
   useEffect(() => {
+    if (selectedUnitId !== null && (activeTab === 'units' || activeTab === 'elo')) {
+      document.getElementById('unit-profile')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [selectedUnitId, activeTab])
+
+  useEffect(() => {
     let alive = true
     async function loadUnitMatchHistory() {
       if (!selectedUnitId || !supabase) {
@@ -508,7 +514,7 @@ function App() {
                 <MatchTable matches={filteredMatches} unitById={unitById} titleByUnitId={titleByUnitId} roundById={roundById} showRound onSelect={(match) => setSelectedMatchId(match.id)} />
               </section>}
 
-              {selectedUnit && (activeTab === 'units' || activeTab === 'elo') && <section className="section-card detail-card">
+              {selectedUnit && (activeTab === 'units' || activeTab === 'elo') && <section id="unit-profile" className="section-card detail-card">
                   <div className="section-title-row"><div><p className="eyebrow">UNIT PROFILE · ID {selectedUnit.id}</p><h2>{selectedUnit.name} <TitleBadge code={titleByUnitId.get(selectedUnit.id)} /></h2></div><FavoriteUnitButton unitId={selectedUnit.id} /><button className="text-button" onClick={() => setSelectedUnitId(null)}>Close profile ×</button></div>
                   <div className="stats-grid profile-stats">
                     <article className="stat-card"><span className="stat-label">CURRENT ELO</span><strong>{selectedUnitRating ? ratingText(selectedUnitRating.rating) : '1000.00'}</strong><small>{selectedUnitRating?.is_provisional ? 'Provisional' : 'All-time rating'}</small></article>
@@ -584,7 +590,7 @@ function App() {
                 <div className="section-title-row"><div><p className="eyebrow">ALL-TIME RATING</p><h2>Official Elo leaderboard</h2></div><input className="search-input" value={eloSearch} onChange={(event) => setEloSearch(event.target.value)} placeholder="Search unit name or ID…" /></div>
                 <p className="section-note">All-time Elo tiếp tục tích lũy xuyên suốt các Season.</p>
                 <div className="table-wrap"><table><thead><tr><th>RANK</th><th>UNIT</th><th>ELO</th><th>MATCHES</th><th>W-D-L</th><th>PEAK</th><th>STATUS</th></tr></thead><tbody>
-                  {filteredRatings.map((rating) => { const rank = ratings.findIndex((entry) => entry.unit_id === rating.unit_id) + 1; return <tr key={rating.unit_id}><td>{rank}</td><td><button className="table-link" onClick={() => { setSelectedUnitId(rating.unit_id); setActiveTab('units') }}><span className="unit-name-line"><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong><TitleBadge code={titleByUnitId.get(rating.unit_id)} /></span><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td><td>{ratingText(rating.peak_rating)}</td><td><span className={rating.is_provisional ? 'status-tag provisional' : 'status-tag established'}>{rating.is_provisional ? 'Provisional' : 'Established'}</span></td></tr> })}
+                  {filteredRatings.map((rating) => { const rank = ratings.findIndex((entry) => entry.unit_id === rating.unit_id) + 1; return <tr key={rating.unit_id}><td>{rank}</td><td><button className="table-link" onClick={() => setSelectedUnitId(rating.unit_id)}><span className="unit-name-line"><strong>{unitById.get(rating.unit_id) ?? 'Unknown Unit'}</strong><TitleBadge code={titleByUnitId.get(rating.unit_id)} /></span><small className="sub-cell">ID {rating.unit_id}</small></button></td><td className="rating-cell">{ratingText(rating.rating)}</td><td>{rating.rated_matches}</td><td>{rating.wins}-{number(rating.draws)}-{rating.losses}</td><td>{ratingText(rating.peak_rating)}</td><td><span className={rating.is_provisional ? 'status-tag provisional' : 'status-tag established'}>{rating.is_provisional ? 'Provisional' : 'Established'}</span></td></tr> })}
                 </tbody></table></div>
                 <div className="table-footnote">Showing {filteredRatings.length} of {ratings.length} units. Chọn Unit để mở hồ sơ và Elo history xuyên Season.</div>
               </section>}
