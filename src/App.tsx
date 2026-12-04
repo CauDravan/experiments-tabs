@@ -4,7 +4,7 @@ import { useAuth } from './auth/AuthProvider'
 import { parseTournamentCsv, type CsvPreview } from './lib/csvImport'
 import { TitleManagement, UnitAwardsPanel } from './TitleSystem'
 import { AuthPanel } from './auth/AuthGate'
-import { FavoriteUnitButton } from './AccountUtilities'
+import { FavoriteUnitButton, FavoriteCount } from './AccountUtilities'
 import { LocalizedTree, useLocale } from './i18n'
 
 type Season = { id: string; name: string; season_number: number; status: string }
@@ -516,6 +516,7 @@ function App() {
                     <article className="stat-card"><span className="stat-label">MATCHES</span><strong>{selectedUnitRating?.rated_matches ?? 0}</strong><small>Rated Matches</small></article>
                     <article className="stat-card"><span className="stat-label">W-D-L</span><strong>{selectedUnitRating ? `${selectedUnitRating.wins}-${selectedUnitRating.draws}-${selectedUnitRating.losses}` : '0-0-0'}</strong><small>All-time record</small></article>
                     <article className="stat-card"><span className="stat-label">PEAK ELO</span><strong>{selectedUnitRating ? ratingText(selectedUnitRating.peak_rating) : '—'}</strong><small>Highest recorded rating</small></article>
+                    <FavoriteCount unitId={selectedUnit.id} />
                   </div>
                   <div className="section-title-row"><div><p className="eyebrow">ELO PROGRESSION</p><h2>History across Seasons</h2></div><div className="progression-toolbar"><button type="button" className={progressionMode === 'elo' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('elo')}>Elo</button><button type="button" className={progressionMode === 'rank' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('rank')}>Rank</button><span className="muted-caption">{selectedUnitHistory.length} Round updates</span></div></div>
                   {selectedUnitHistory.length > 0 ? <>
