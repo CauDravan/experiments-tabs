@@ -25,7 +25,7 @@ button{font:inherit;cursor:pointer}
 .season-pill span{width:6px;height:6px}
 .content{max-width:1180px;margin:0 auto;padding:43px 4.2% 28px}
 .page-heading{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:29px}
-.eyebrow{margin:0 0 9px}
+.eyebrow{margin:0 0 15px}
 h1,h2{font-family:Manrope,sans-serif;letter-spacing:-.8px;margin:0}
 h1{font-size:30px;font-weight:800}
 .subtitle{color:#8a8b94;font-size:13px;margin:8px 0 0}
