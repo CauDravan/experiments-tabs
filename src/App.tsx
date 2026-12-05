@@ -526,7 +526,7 @@ function App() {
                     <FavoriteCount unitId={selectedUnit.id} />
                   </div>
                   <UnitAwardsPanel unitId={selectedUnit.id} />
-                  <div className="section-title-row"><div><p className="eyebrow">ELO PROGRESSION</p><h2>History across Seasons</h2></div><div className="progression-toolbar"><button type="button" className={progressionMode === 'elo' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('elo')}>Elo</button><button type="button" className={progressionMode === 'rank' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('rank')}>Rank</button><span className="muted-caption">{selectedUnitHistory.length} Round updates</span></div></div>
+                  <div className="section-title-row elo-progression-heading"><div><p className="eyebrow">ELO PROGRESSION</p><h2>History across Seasons</h2></div><div className="progression-toolbar"><button type="button" className={progressionMode === 'elo' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('elo')}>Elo</button><button type="button" className={progressionMode === 'rank' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('rank')}>Rank</button><span className="muted-caption">{selectedUnitHistory.length} Round updates</span></div></div>
                   {selectedUnitHistory.length > 0 ? <>
                     <div className="elo-chart">
                       <svg viewBox="0 0 720 270" role="img" aria-label={t('ui.chart.historyAccessibleLabel', { metric: progressionMode === 'elo' ? 'Elo' : t('ui.labels.rank'), unit: selectedUnit.name })}>
