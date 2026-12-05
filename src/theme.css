@@ -391,6 +391,7 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 .title-emblem { display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid currentColor; border-radius: 16px; background: #2A203B; font-size: 25px; }
 .awards-profile-section { display: grid; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid #2A233B; }
 .awards-profile-section .section-title-row { margin-bottom: 0; }
+.elo-progression-heading { margin-top: 30px; padding-top: 22px; border-top: 1px solid #2A233B; }
 .awards-subgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .awards-subgrid h3 { margin: 0 0 10px; color: #DDD4EA; font-size: 13px; }
 .award-history-list { display: grid; gap: 7px; }
