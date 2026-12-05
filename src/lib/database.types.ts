@@ -436,7 +436,7 @@ export type Database = {
           is_provisional: boolean
           losses: number
           model_version: string
-          peak_rating: number
+          peak_rating: number | null
           rated_matches: number
           rating: number
           unit_id: number
@@ -449,7 +449,7 @@ export type Database = {
           is_provisional?: boolean
           losses?: number
           model_version?: string
-          peak_rating?: number
+          peak_rating?: number | null
           rated_matches?: number
           rating?: number
           unit_id: number
@@ -461,7 +461,7 @@ export type Database = {
           is_provisional?: boolean
           losses?: number
           model_version?: string
-          peak_rating?: number
+          peak_rating?: number | null
           rated_matches?: number
           rating?: number
           unit_id?: number
