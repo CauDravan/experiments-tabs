@@ -68,7 +68,8 @@ type UnresolvedRecord = { id: string; import_id: string; round_number: number; s
 type Tab = 'overview' | 'tournament' | 'units' | 'experiment' | 'elo' | 'titles' | 'imports' | 'about' | 'account'
 
 const number = (value: number | null | undefined) => Number(value ?? 0)
-const ratingText = (value: number) => number(value).toFixed(2)
+const ratingText = (value: number) => String(Math.round(number(value)))
+const deltaText = (value: number) => number(value).toFixed(2)
 
 function App() {
   const { locale, setLocale, t } = useLocale()
@@ -518,7 +519,7 @@ function App() {
                   <div className="section-title-row"><div><p className="eyebrow">UNIT PROFILE · ID {selectedUnit.id}</p><h2>{selectedUnit.name} <TitleBadge code={titleByUnitId.get(selectedUnit.id)} /></h2></div><FavoriteUnitButton unitId={selectedUnit.id} /><button className="text-button" onClick={() => setSelectedUnitId(null)}>Close profile ×</button></div>
                   <div className="section-title-row"><div><p className="eyebrow">OVERVIEW</p><h2>Statistics</h2></div></div>
                   <div className="stats-grid profile-stats">
-                    <article className="stat-card"><span className="stat-label">CURRENT ELO</span><strong>{selectedUnitRating ? ratingText(selectedUnitRating.rating) : '1000.00'}</strong><small>{selectedUnitRating?.is_provisional ? 'Provisional' : 'All-time rating'}</small></article>
+                    <article className="stat-card"><span className="stat-label">CURRENT ELO</span><strong>{selectedUnitRating ? ratingText(selectedUnitRating.rating) : '1000'}</strong><small>{selectedUnitRating?.is_provisional ? 'Provisional' : 'All-time rating'}</small></article>
                     <article className="stat-card"><span className="stat-label">MATCHES</span><strong>{selectedUnitRating?.rated_matches ?? 0}</strong><small>Rated Matches</small></article>
                     <article className="stat-card"><span className="stat-label">W-D-L</span><strong>{selectedUnitRating ? `${selectedUnitRating.wins}-${selectedUnitRating.draws}-${selectedUnitRating.losses}` : '0-0-0'}</strong><small>All-time record</small></article>
                     <article className="stat-card"><span className="stat-label">PEAK ELO</span><strong>{selectedUnitRating?.peak_rating != null ? ratingText(selectedUnitRating.peak_rating) : '—'}</strong><small>Highest recorded rating</small></article>
@@ -538,7 +539,7 @@ function App() {
                         <line x1="72" y1="210" x2="696" y2="210" className="chart-axis-line" />
                         {historyPolyline && <polyline points={historyPolyline} className="chart-line" />}
                         {historyChartPoints.map((point) => <g key={point.id}>
-                          <circle cx={point.x} cy={point.y} r={activeChartPoint === point.index ? 7 : 4.5} className={activeChartPoint === point.index ? 'chart-point active' : 'chart-point'} tabIndex={0} role="button" aria-label={t('ui.chart.pointAccessibleLabel', { season: point.season?.name ?? 'Season', round: point.round?.name ?? 'Round', rating: ratingText(point.rating_after), delta: `${point.delta >= 0 ? '+' : ''}${ratingText(point.delta)}` })} onMouseEnter={() => setActiveChartPoint(point.index)} onMouseLeave={() => setActiveChartPoint(null)} onFocus={() => setActiveChartPoint(point.index)} onBlur={() => setActiveChartPoint(null)} onClick={() => { setSeasonId(point.season_id); setRoundFilter(point.round_id); setSelectedUnitId(null); setActiveTab('tournament') }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSeasonId(point.season_id); setRoundFilter(point.round_id); setSelectedUnitId(null); setActiveTab('tournament') } }} />
+                          <circle cx={point.x} cy={point.y} r={activeChartPoint === point.index ? 7 : 4.5} className={activeChartPoint === point.index ? 'chart-point active' : 'chart-point'} tabIndex={0} role="button" aria-label={t('ui.chart.pointAccessibleLabel', { season: point.season?.name ?? 'Season', round: point.round?.name ?? 'Round', rating: ratingText(point.rating_after), delta: `${point.delta >= 0 ? '+' : ''}${deltaText(point.delta)}` })} onMouseEnter={() => setActiveChartPoint(point.index)} onMouseLeave={() => setActiveChartPoint(null)} onFocus={() => setActiveChartPoint(point.index)} onBlur={() => setActiveChartPoint(null)} onClick={() => { setSeasonId(point.season_id); setRoundFilter(point.round_id); setSelectedUnitId(null); setActiveTab('tournament') }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSeasonId(point.season_id); setRoundFilter(point.round_id); setSelectedUnitId(null); setActiveTab('tournament') } }} />
                           <title>{point.season?.name ?? 'Season'} · {point.round?.name ?? 'Round'} · {progressionMode === 'elo' ? t('ui.chart.pointEloTitle', { rating: ratingText(point.rating_after) }) : t('ui.chart.pointRankTitle', { rank: point.rank, total: units.length })}</title>
                         </g>)}
                         {historyChartPoints.length > 0 && <g className="chart-x-labels">
@@ -547,7 +548,7 @@ function App() {
                       </svg>
                       {activeChartPoint !== null && historyChartPoints[activeChartPoint] && <div className="chart-tooltip">
                         <strong>{historyChartPoints[activeChartPoint].season?.name ?? 'Season'} · {historyChartPoints[activeChartPoint].round?.name ?? 'Round'}</strong>
-                        {progressionMode === 'elo' ? <><span>{ratingText(historyChartPoints[activeChartPoint].rating_before)} → {ratingText(historyChartPoints[activeChartPoint].rating_after)} Elo</span><b className={historyChartPoints[activeChartPoint].delta >= 0 ? 'delta-positive' : 'delta-negative'}>{historyChartPoints[activeChartPoint].delta >= 0 ? '+' : ''}{ratingText(historyChartPoints[activeChartPoint].delta)}</b></> : <b>{t('ui.chart.pointRankTitle', { rank: historyChartPoints[activeChartPoint].rank, total: units.length })}</b>}
+                        {progressionMode === 'elo' ? <><span>{ratingText(historyChartPoints[activeChartPoint].rating_before)} → {ratingText(historyChartPoints[activeChartPoint].rating_after)} Elo</span><b className={historyChartPoints[activeChartPoint].delta >= 0 ? 'delta-positive' : 'delta-negative'}>{historyChartPoints[activeChartPoint].delta >= 0 ? '+' : ''}{deltaText(historyChartPoints[activeChartPoint].delta)}</b></> : <b>{t('ui.chart.pointRankTitle', { rank: historyChartPoints[activeChartPoint].rank, total: units.length })}</b>}
                       </div>}
                     </div>
                     <div className="chart-legend"><span>Trục X: Season / Round</span><span>Trục Y: {progressionMode === 'elo' ? 'Elo' : t('ui.elo.rankAmong', { total: units.length })}</span><span>Chọn điểm để mở Round</span></div>
@@ -567,7 +568,7 @@ function App() {
                         <span className={`match-result-mark ${result.toLowerCase()}`}>{result === 'WIN' ? 'W' : result === 'LOSS' ? 'L' : result === 'DRAW' ? 'D' : '—'}</span>
                         <span className="match-history-opponent"><strong>{opponentName} <TitleBadge code={titleByUnitId.get(opponentId)} /></strong><small>{match.round.season?.name ?? 'Season'} · {match.round.name}</small></span>
                         <span className="match-history-score">{ownScore} – {opponentScore}<small>BO5</small></span>
-                        <span className={delta === null ? 'match-history-elo muted-caption' : delta >= 0 ? 'match-history-elo delta-positive' : 'match-history-elo delta-negative'}>{delta === null ? 'Not rated' : `${delta >= 0 ? '+' : ''}${ratingText(delta)}`}</span>
+                        <span className={delta === null ? 'match-history-elo muted-caption' : delta >= 0 ? 'match-history-elo delta-positive' : 'match-history-elo delta-negative'}>{delta === null ? 'Not rated' : `${delta >= 0 ? '+' : ''}${deltaText(delta)}`}</span>
                       </button>
                     })}
                     {(() => { const filteredCount = unitMatchHistory.filter((match) => { const opponentId = match.unit_a_id === selectedUnit.id ? match.unit_b_id : match.unit_a_id; return (unitById.get(opponentId) ?? `Unit #${opponentId}`).toLowerCase().includes(matchHistorySearch.trim().toLowerCase()) }).length; return <div className="match-history-pagination"><span className="muted-caption">{t('ui.matchHistory.pagination', { shown: Math.min(matchHistoryLimit, filteredCount), total: filteredCount })}</span>{matchHistoryLimit < filteredCount && <button type="button" className="secondary-button" onClick={() => setMatchHistoryLimit((current) => current + 10)}>Load 10 more</button>}</div> })()}
