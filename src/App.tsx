@@ -552,7 +552,7 @@ function App() {
                     </div>
                     <div className="chart-legend"><span>Trục X: Season / Round</span><span>Trục Y: {progressionMode === 'elo' ? 'Elo' : t('ui.elo.rankAmong', { total: units.length })}</span><span>Chọn điểm để mở Round</span></div>
                   </> : <div className="empty-preview">Chưa có dữ liệu Elo history cho Unit này.</div>}
-                  <div className="section-title-row"><div><p className="eyebrow">MATCH HISTORY</p><h2>Opponents across Seasons</h2></div><span className="muted-caption">{unitMatchHistory.length} Matches</span></div>
+                  <div className="section-title-row match-history-section-heading"><div><p className="eyebrow">MATCH HISTORY</p><h2>Opponents across Seasons</h2></div><span className="muted-caption">{unitMatchHistory.length} Matches</span></div>
                   <div className="match-history-toolbar"><input className="search-input" value={matchHistorySearch} onChange={(event) => { setMatchHistorySearch(event.target.value); setMatchHistoryLimit(10) }} placeholder="Search opponent…" aria-label="Search opponents in Match History" /></div>
                   {unitMatchHistoryLoading ? <div className="loading-panel">Đang tải lịch sử Match…</div> : unitMatchHistoryError ? <div className="error-banner">{unitMatchHistoryError}</div> : unitMatchHistory.length ? <div className="match-history-list">
                     {unitMatchHistory.filter((match) => { const opponentId = match.unit_a_id === selectedUnit.id ? match.unit_b_id : match.unit_a_id; return (unitById.get(opponentId) ?? `Unit #${opponentId}`).toLowerCase().includes(matchHistorySearch.trim().toLowerCase()) }).slice(0, matchHistoryLimit).map((match) => {
