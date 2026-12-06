@@ -169,3 +169,13 @@ footer{padding:25px 2px 5px;color:#a4a4aa;font-size:10px}footer span{float:right
 }
 .report-delete-button { color: #b35d56 !important; }
 .report-delete-button:hover { color: #8e3934 !important; text-decoration: underline; }
+
+
+/* Unit profile and match-history refinements */
+.match-detail-card .section-title-row:first-child h2 { font-size: 16px; line-height: 1.35; }
+.unit-profile-meta { margin-top: 7px; }
+.unit-favorite-count { display: inline-flex; align-items: center; gap: 6px; color: #e58ab6; font-size: 11px; line-height: 1; }
+.unit-favorite-count > span { font-size: 13px; }
+.unit-favorite-count strong { font-variant-numeric: tabular-nums; font-weight: 700; }
+.match-history-opponent strong { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.match-history-score small { display: block; margin-top: 3px; }
