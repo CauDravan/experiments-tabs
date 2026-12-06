@@ -151,3 +151,20 @@
 - Current confirmed Unit Titles are loaded independently of the selected Season and shown as compact inline badges beside Unit names in Overview Top Elo, Unit roster, Elo leaderboard, Match tables, Match detail, Unit Profile, and cross-Season Match History.
 - Badges use the existing TM/FM/UM/CM palette and expose the full Title name on hover. Units without an officially confirmed Title show no badge.
 - No Elo, Tournament, award, or permission logic changed. Preview build passed and is READY; production remains untouched.
+
+
+## Phase 5 — Historical Elo completeness and Unit Profile refinement — 2026-12-06
+
+### Implemented on `fix/elo-history-and-match-ui`
+- Elo Progression keeps its existing chart and Elo/Rank toggle; no collapsible UI is introduced.
+- Fetch `elo_history` in pages of 1,000 rows until the final partial page so the chart and historical Rank calculation are not silently truncated by the Supabase/PostgREST row limit.
+- Fetch Unit Match History in pages as well, preserving all-time cross-Season behavior.
+- Match History reads `elo_match_results.rating_a_before` and `rating_b_before`; it displays the opponent's Elo beside the opponent name and both participants' Round-start Elo alongside the BO5 score. This reflects the existing Elo rule that every Match in a Round uses the Round-start ratings.
+- Move Favorites count out of Statistics and show a compact heart count under the Unit name.
+- Reduce the Match Detail heading size without changing the score layout.
+- Keep current Title badges adjacent to Unit names.
+
+### Scope and verification
+- No database migration, Elo formula change, Tournament data mutation, Title rule change, or RLS change.
+- Vercel Preview build completed with `READY` on 2026-12-06.
+- Manual visual/data verification against live SS7 history is still required before merge; Production remains unchanged.
