@@ -439,6 +439,7 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 .match-detail-score > div { min-width: 0; }
 .match-detail-score .match-detail-unit-meta { display: grid; justify-items: start; gap: 5px; min-width: 0; padding: 0; border: 0; background: transparent; }
 .match-detail-unit-meta strong { color: #F4F0FC; font-size: 13px; }
+.match-detail-score .match-detail-unit-meta .title-badge { font-size: 9px; line-height: 1.2; min-width: 29px; padding: 2px 5px; border-radius: 5px; vertical-align: middle; }
 .match-detail-unit-meta small { color: #9F95B1; font-size: 10px; }
 .info-page-card { max-width: 900px; }
 .info-page-card > h2 { margin: 8px 0 12px; color: #F4EFFB; font-size: 24px; }
