@@ -104,6 +104,7 @@ function App() {
   const [eloHistory, setEloHistory] = useState<EloHistory[]>([])
   const [selectedUnitId, setSelectedUnitId] = useState<number | null>(null)
   const [selectedMatchId, setSelectedMatchId] = useState('')
+  const [selectedMatchElo, setSelectedMatchElo] = useState<{ counted: boolean; rating_a_before: number; rating_b_before: number } | null>(null)
   const [unitMatchHistory, setUnitMatchHistory] = useState<UnitMatchHistory[]>([])
   const [unitMatchHistoryLoading, setUnitMatchHistoryLoading] = useState(false)
   const [unitMatchHistoryError, setUnitMatchHistoryError] = useState('')
@@ -210,6 +211,27 @@ function App() {
     setMatchHistorySearch('')
     setMatchHistoryLimit(10)
   }, [selectedUnitId])
+
+  useEffect(() => {
+    let alive = true
+    async function loadSelectedMatchElo() {
+      setSelectedMatchElo(null)
+      if (!selectedMatchId || !supabase) return
+      const { data, error } = await supabase
+        .from('elo_match_results')
+        .select('counted,rating_a_before,rating_b_before')
+        .eq('match_id', selectedMatchId)
+        .maybeSingle()
+      if (!alive) return
+      if (error) {
+        console.error('Could not load Match Elo details:', error)
+        return
+      }
+      setSelectedMatchElo(data as { counted: boolean; rating_a_before: number; rating_b_before: number } | null)
+    }
+    void loadSelectedMatchElo()
+    return () => { alive = false }
+  }, [selectedMatchId])
 
   useEffect(() => {
     if (selectedUnitId !== null && (activeTab === 'units' || activeTab === 'elo')) {
@@ -572,7 +594,7 @@ function App() {
                           <title>{point.season?.name ?? 'Season'} · {point.round?.name ?? 'Round'} · {progressionMode === 'elo' ? t('ui.chart.pointEloTitle', { rating: ratingText(point.rating_after) }) : t('ui.chart.pointRankTitle', { rank: point.rank, total: units.length })}</title>
                         </g>)}
                         {historyChartPoints.length > 0 && <g className="chart-x-labels">
-                          {historyChartPoints.filter((_, index) => index === 0 || index === historyChartPoints.length - 1 || index % Math.ceil(historyChartPoints.length / 5) === 0).map((point) => <text key={point.id} x={point.x} y="236" textAnchor="middle" className="chart-axis-label">{(point.season?.name ?? 'S?').replace('Season ', 'S')} · R{point.round?.round_number ?? '?'}</text>)}
+                          {Array.from(new Set([0, Math.floor((historyChartPoints.length - 1) / 4), Math.floor((historyChartPoints.length - 1) / 2), Math.floor(3 * (historyChartPoints.length - 1) / 4), historyChartPoints.length - 1])).map((index) => historyChartPoints[index]).filter((point): point is (typeof historyChartPoints)[number] => Boolean(point)).map((point) => <text key={point.id} x={point.x} y="236" textAnchor="middle" className="chart-axis-label">{(point.season?.name ?? 'S?').replace('Season ', 'S')} · R{point.round?.round_number ?? '?'}</text>)}
                         </g>}
                       </svg>
                       {activeChartPoint !== null && historyChartPoints[activeChartPoint] && <div className="chart-tooltip">
@@ -631,7 +653,7 @@ function App() {
 
               {selectedMatch && (activeTab === 'tournament' || activeTab === 'overview') && <section className="section-card detail-card match-detail-card">
                 <div className="section-title-row"><div><p className="eyebrow">MATCH DETAIL · {roundById.get(selectedMatch.round_id)?.name ?? 'ROUND'}</p><h2>{unitById.get(selectedMatch.unit_a_id) ?? 'Unit A'} vs {unitById.get(selectedMatch.unit_b_id) ?? 'Unit B'}</h2></div><button className="text-button" onClick={() => setSelectedMatchId('')}>Close ×</button></div>
-                <div className="match-detail-score"><div className="match-detail-side"><div className="match-detail-unit-meta"><strong>{unitById.get(selectedMatch.unit_a_id) ?? 'Unit A'} <TitleBadge code={titleByUnitId.get(selectedMatch.unit_a_id)} /></strong><small>Units: {selectedMatch.quantity_a ?? '—'}</small><small>Budget: {selectedMatchBudgetA === null ? '—' : selectedMatchBudgetA.toLocaleString()}</small></div><span>{selectedMatch.win_a}</span></div><b>—</b><div className="match-detail-side"><div className="match-detail-unit-meta"><strong>{unitById.get(selectedMatch.unit_b_id) ?? 'Unit B'} <TitleBadge code={titleByUnitId.get(selectedMatch.unit_b_id)} /></strong><small>Units: {selectedMatch.quantity_b ?? '—'}</small><small>Budget: {selectedMatchBudgetB === null ? '—' : selectedMatchBudgetB.toLocaleString()}</small></div><span>{selectedMatch.win_b}</span></div></div>
+                <div className="match-detail-score"><div className="match-detail-side"><div className="match-detail-unit-meta"><strong><TitleBadge code={titleByUnitId.get(selectedMatch.unit_a_id)} /> {unitById.get(selectedMatch.unit_a_id) ?? 'Unit A'}</strong><small>Elo: {selectedMatchElo?.counted ? ratingText(selectedMatchElo.rating_a_before) : 'Not rated'}</small><small>Units: {selectedMatch.quantity_a ?? '—'}</small><small>Budget: {selectedMatchBudgetA === null ? '—' : selectedMatchBudgetA.toLocaleString()}</small></div><span>{selectedMatch.win_a}</span></div><b>—</b><div className="match-detail-side"><div className="match-detail-unit-meta"><strong><TitleBadge code={titleByUnitId.get(selectedMatch.unit_b_id)} /> {unitById.get(selectedMatch.unit_b_id) ?? 'Unit B'}</strong><small>Elo: {selectedMatchElo?.counted ? ratingText(selectedMatchElo.rating_b_before) : 'Not rated'}</small><small>Units: {selectedMatch.quantity_b ?? '—'}</small><small>Budget: {selectedMatchBudgetB === null ? '—' : selectedMatchBudgetB.toLocaleString()}</small></div><span>{selectedMatch.win_b}</span></div></div>
                 <p className="table-footnote">Draws: {selectedMatch.draw} · Status: {selectedMatch.status}</p>
                 {selectedMatch.notes && <p className="section-note">Notes: {selectedMatch.notes}</p>}
               </section>}
