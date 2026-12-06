@@ -341,8 +341,9 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 .match-result-mark.draw { color: #D4B77F; background: #392F20; }
 .match-result-mark.undecided { color: #B8A9D2; background: #30234B; }
 .match-history-opponent { display: grid; gap: 3px; min-width: 0; }
-.match-history-opponent strong { color: #F4EFFB; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.match-history-opponent strong { display: flex; align-items: center; gap: 5px; color: #F4EFFB; min-width: 0; }
 .match-history-opponent small, .match-history-score small { color: #9288A5; font-size: 10px; }
+.match-history-opponent .match-history-rating { color: #C7B5ED; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .match-history-score { display: grid; gap: 2px; justify-items: end; color: #D4C4F4; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .match-history-elo { justify-self: end; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 620px) {
