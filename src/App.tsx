@@ -51,7 +51,7 @@ type UnitMatchHistory = {
   winner_unit_id: number | null
   status: string
   created_at: string
-  round: { id: string; name: string; round_number: number; season_id: string; season: { name: string } | null }
+  round: { id: string; name: string; round_number: number; season_id: string; season: { name: string; season_number: number } | null }
   elo: { counted: boolean; delta_a: number; delta_b: number; rating_a_before: number; rating_b_before: number } | null
 }
 type CsvImport = {
@@ -255,7 +255,7 @@ function App() {
       for (let from = 0; ; from += pageSize) {
         const { data, error } = await supabase
           .from('matches')
-          .select('id,round_id,unit_a_id,unit_b_id,win_a,draw,win_b,winner_unit_id,status,created_at,round:rounds!inner(id,name,round_number,season_id,season:seasons!inner(name)),elo:elo_match_results(counted,delta_a,delta_b,rating_a_before,rating_b_before)')
+          .select('id,round_id,unit_a_id,unit_b_id,win_a,draw,win_b,winner_unit_id,status,created_at,round:rounds!inner(id,name,round_number,season_id,season:seasons!inner(name,season_number)),elo:elo_match_results(counted,delta_a,delta_b,rating_a_before,rating_b_before)')
           .or(`unit_a_id.eq.${selectedUnitId},unit_b_id.eq.${selectedUnitId}`)
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
@@ -270,7 +270,12 @@ function App() {
         setUnitMatchHistoryError(t('ui.errors.loadMatchHistory', { message: historyError.message }))
         setUnitMatchHistory([])
       } else {
-        setUnitMatchHistory(allMatches)
+        setUnitMatchHistory(allMatches.sort((a, b) =>
+          (b.round.season?.season_number ?? 0) - (a.round.season?.season_number ?? 0) ||
+          b.round.round_number - a.round.round_number ||
+          b.created_at.localeCompare(a.created_at) ||
+          b.id.localeCompare(a.id)
+        ))
       }
       setUnitMatchHistoryLoading(false)
     }
@@ -615,12 +620,11 @@ function App() {
                       const opponentScore = isA ? match.win_b : match.win_a
                       const result = match.winner_unit_id === selectedUnit.id ? 'WIN' : match.winner_unit_id === opponentId ? 'LOSS' : ownScore === opponentScore ? 'DRAW' : 'UNDECIDED'
                       const delta = match.elo?.counted ? (isA ? match.elo.delta_a : match.elo.delta_b) : null
-                      const ownRatingAtMatch = match.elo?.counted ? (isA ? match.elo.rating_a_before : match.elo.rating_b_before) : null
                       const opponentRatingAtMatch = match.elo?.counted ? (isA ? match.elo.rating_b_before : match.elo.rating_a_before) : null
                       return <button type="button" className="match-history-item" key={match.id} onClick={() => { setSeasonId(match.round.season_id); setSelectedMatchId(match.id); setSelectedUnitId(null); setRoundFilter(match.round_id); setActiveTab('tournament') }}>
                         <span className={`match-result-mark ${result.toLowerCase()}`}>{result === 'WIN' ? 'W' : result === 'LOSS' ? 'L' : result === 'DRAW' ? 'D' : '—'}</span>
-                        <span className="match-history-opponent"><strong>{opponentName} <TitleBadge code={titleByUnitId.get(opponentId)} />{opponentRatingAtMatch !== null ? ` (${ratingText(opponentRatingAtMatch)})` : ''}</strong><small>{match.round.season?.name ?? 'Season'} · {match.round.name}</small></span>
-                        <span className="match-history-score">{ownScore} – {opponentScore}<small>BO5 · Elo {ownRatingAtMatch !== null ? ratingText(ownRatingAtMatch) : '—'} / {opponentRatingAtMatch !== null ? ratingText(opponentRatingAtMatch) : '—'}</small></span>
+                        <span className="match-history-opponent"><strong>{opponentName} <TitleBadge code={titleByUnitId.get(opponentId)} /></strong><small className="match-history-rating">Elo: {opponentRatingAtMatch !== null ? ratingText(opponentRatingAtMatch) : '—'}</small><small>{match.round.season?.name ?? 'Season'} · {match.round.name}</small></span>
+                        <span className="match-history-score">{ownScore} – {opponentScore}<small>BO5</small></span>
                         <span className={delta === null ? 'match-history-elo muted-caption' : delta >= 0 ? 'match-history-elo delta-positive' : 'match-history-elo delta-negative'}>{delta === null ? 'Not rated' : `${delta >= 0 ? '+' : '-'}${Math.round(Math.abs(delta))}`}</span>
                       </button>
                     })}
