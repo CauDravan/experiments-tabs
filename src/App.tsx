@@ -51,8 +51,8 @@ type UnitMatchHistory = {
   winner_unit_id: number | null
   status: string
   created_at: string
-  round: { id: string; name: string; round_number: number; season_id: string; season: { name: string } | null }
-  elo: { counted: boolean; delta_a: number; delta_b: number } | null
+  round: { id: string; name: string; round_number: number; season_id: string; season: { name: string; season_number: number } | null }
+  elo: { counted: boolean; delta_a: number; delta_b: number; rating_a_before: number; rating_b_before: number } | null
 }
 type CsvImport = {
   id: string
@@ -71,6 +71,25 @@ const number = (value: number | null | undefined) => Number(value ?? 0)
 const ratingText = (value: number) => String(Math.round(number(value)))
 const deltaText = (value: number) => number(value).toFixed(2)
 
+async function fetchAllEloHistory() {
+  if (!supabase) return { data: [] as EloHistory[], error: null }
+  const pageSize = 1000
+  const rows: EloHistory[] = []
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await supabase
+      .from('elo_history')
+      .select('id,unit_id,season_id,round_id,rating_before,rating_after,delta,total_rated_matches,created_at,season:seasons(name,season_number),round:rounds(name,round_number)')
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, from + pageSize - 1)
+    if (error) return { data: null, error }
+    const page = (data ?? []) as unknown as EloHistory[]
+    rows.push(...page)
+    if (page.length < pageSize) break
+  }
+  return { data: rows, error: null }
+}
+
 function App() {
   const { locale, setLocale, t } = useLocale()
   const [activeTab, setActiveTab] = useState<Tab>('overview')
@@ -85,6 +104,7 @@ function App() {
   const [eloHistory, setEloHistory] = useState<EloHistory[]>([])
   const [selectedUnitId, setSelectedUnitId] = useState<number | null>(null)
   const [selectedMatchId, setSelectedMatchId] = useState('')
+  const [selectedMatchElo, setSelectedMatchElo] = useState<{ counted: boolean; rating_a_before: number; rating_b_before: number } | null>(null)
   const [unitMatchHistory, setUnitMatchHistory] = useState<UnitMatchHistory[]>([])
   const [unitMatchHistoryLoading, setUnitMatchHistoryLoading] = useState(false)
   const [unitMatchHistoryError, setUnitMatchHistoryError] = useState('')
@@ -142,7 +162,7 @@ function App() {
         supabase.from('season_units').select('unit_id,status').eq('season_id', activeSeasonId),
         supabase.from('rounds').select('id,round_number,name,format,status').eq('season_id', activeSeasonId).order('round_number'),
         supabase.from('unit_ratings').select('unit_id,rating,rated_matches,wins,draws,losses,peak_rating,is_provisional').order('rating', { ascending: false }),
-        supabase.from('elo_history').select('id,unit_id,season_id,round_id,rating_before,rating_after,delta,total_rated_matches,created_at,season:seasons(name,season_number),round:rounds(name,round_number)').order('created_at', { ascending: true }),
+        fetchAllEloHistory(),
         user ? supabase.from('csv_imports').select('id,file_name,status,total_rows,valid_rows,error_rows,storage_path,created_at').eq('season_id', activeSeasonId).order('created_at', { ascending: false }) : Promise.resolve({ data: [], error: null }),
         user ? supabase.from('unresolved_records').select('id,import_id,round_number,source_row,reason,raw_data').eq('season_id', activeSeasonId).order('round_number').order('source_row') : Promise.resolve({ data: [], error: null }),
         (supabase as any).from('unit_titles').select('unit_id,title_code'),
@@ -193,6 +213,27 @@ function App() {
   }, [selectedUnitId])
 
   useEffect(() => {
+    let alive = true
+    async function loadSelectedMatchElo() {
+      setSelectedMatchElo(null)
+      if (!selectedMatchId || !supabase) return
+      const { data, error } = await supabase
+        .from('elo_match_results')
+        .select('counted,rating_a_before,rating_b_before')
+        .eq('match_id', selectedMatchId)
+        .maybeSingle()
+      if (!alive) return
+      if (error) {
+        console.error('Could not load Match Elo details:', error)
+        return
+      }
+      setSelectedMatchElo(data as { counted: boolean; rating_a_before: number; rating_b_before: number } | null)
+    }
+    void loadSelectedMatchElo()
+    return () => { alive = false }
+  }, [selectedMatchId])
+
+  useEffect(() => {
     if (selectedUnitId !== null && (activeTab === 'units' || activeTab === 'elo')) {
       document.getElementById('unit-profile')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
@@ -208,17 +249,33 @@ function App() {
       }
       setUnitMatchHistoryLoading(true)
       setUnitMatchHistoryError('')
-      const { data, error } = await supabase
-        .from('matches')
-        .select('id,round_id,unit_a_id,unit_b_id,win_a,draw,win_b,winner_unit_id,status,created_at,round:rounds!inner(id,name,round_number,season_id,season:seasons!inner(name)),elo:elo_match_results(counted,delta_a,delta_b)')
-        .or(`unit_a_id.eq.${selectedUnitId},unit_b_id.eq.${selectedUnitId}`)
-        .order('created_at', { ascending: false })
+      const pageSize = 1000
+      const allMatches: UnitMatchHistory[] = []
+      let historyError: { message: string } | null = null
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from('matches')
+          .select('id,round_id,unit_a_id,unit_b_id,win_a,draw,win_b,winner_unit_id,status,created_at,round:rounds!inner(id,name,round_number,season_id,season:seasons!inner(name,season_number)),elo:elo_match_results(counted,delta_a,delta_b,rating_a_before,rating_b_before)')
+          .or(`unit_a_id.eq.${selectedUnitId},unit_b_id.eq.${selectedUnitId}`)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, from + pageSize - 1)
+        if (error) { historyError = error; break }
+        const page = (data ?? []) as unknown as UnitMatchHistory[]
+        allMatches.push(...page)
+        if (page.length < pageSize) break
+      }
       if (!alive) return
-      if (error) {
-        setUnitMatchHistoryError(t('ui.errors.loadMatchHistory', { message: error.message }))
+      if (historyError) {
+        setUnitMatchHistoryError(t('ui.errors.loadMatchHistory', { message: historyError.message }))
         setUnitMatchHistory([])
       } else {
-        setUnitMatchHistory((data ?? []) as unknown as UnitMatchHistory[])
+        setUnitMatchHistory(allMatches.sort((a, b) =>
+          (b.round.season?.season_number ?? 0) - (a.round.season?.season_number ?? 0) ||
+          b.round.round_number - a.round.round_number ||
+          b.created_at.localeCompare(a.created_at) ||
+          b.id.localeCompare(a.id)
+        ))
       }
       setUnitMatchHistoryLoading(false)
     }
@@ -516,14 +573,13 @@ function App() {
               </section>}
 
               {selectedUnit && (activeTab === 'units' || activeTab === 'elo') && <section id="unit-profile" className="section-card detail-card">
-                  <div className="section-title-row"><div><p className="eyebrow">UNIT PROFILE · ID {selectedUnit.id}</p><h2>{selectedUnit.name} <TitleBadge code={titleByUnitId.get(selectedUnit.id)} /></h2></div><FavoriteUnitButton unitId={selectedUnit.id} /><button className="text-button" onClick={() => setSelectedUnitId(null)}>Close profile ×</button></div>
+                  <div className="section-title-row"><div><p className="eyebrow">UNIT PROFILE · ID {selectedUnit.id}</p><h2>{selectedUnit.name} <TitleBadge code={titleByUnitId.get(selectedUnit.id)} /></h2><div className="unit-profile-meta"><FavoriteCount unitId={selectedUnit.id} /></div></div><FavoriteUnitButton unitId={selectedUnit.id} /><button className="text-button" onClick={() => setSelectedUnitId(null)}>Close profile ×</button></div>
                   <div className="section-title-row"><div><p className="eyebrow">OVERVIEW</p><h2>Statistics</h2></div></div>
                   <div className="stats-grid profile-stats">
                     <article className="stat-card"><span className="stat-label">CURRENT ELO</span><strong>{selectedUnitRating ? ratingText(selectedUnitRating.rating) : '1000'}</strong><small>{selectedUnitRating?.is_provisional ? 'Provisional' : 'All-time rating'}</small></article>
                     <article className="stat-card"><span className="stat-label">MATCHES</span><strong>{selectedUnitRating?.rated_matches ?? 0}</strong><small>Rated Matches</small></article>
                     <article className="stat-card"><span className="stat-label">W-D-L</span><strong>{selectedUnitRating ? `${selectedUnitRating.wins}-${selectedUnitRating.draws}-${selectedUnitRating.losses}` : '0-0-0'}</strong><small>All-time record</small></article>
                     <article className="stat-card"><span className="stat-label">PEAK ELO</span><strong>{selectedUnitRating?.peak_rating != null ? ratingText(selectedUnitRating.peak_rating) : '—'}</strong><small>Highest recorded rating</small></article>
-                    <FavoriteCount unitId={selectedUnit.id} />
                   </div>
                   <UnitAwardsPanel unitId={selectedUnit.id} />
                   <div className="section-title-row elo-progression-heading"><div><p className="eyebrow">ELO PROGRESSION</p><h2>History across Seasons</h2></div><div className="progression-toolbar"><button type="button" className={progressionMode === 'elo' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('elo')}>Elo</button><button type="button" className={progressionMode === 'rank' ? 'progression-toggle active' : 'progression-toggle'} onClick={() => setProgressionMode('rank')}>Rank</button><span className="muted-caption">{selectedUnitHistory.length} Round updates</span></div></div>
@@ -543,7 +599,7 @@ function App() {
                           <title>{point.season?.name ?? 'Season'} · {point.round?.name ?? 'Round'} · {progressionMode === 'elo' ? t('ui.chart.pointEloTitle', { rating: ratingText(point.rating_after) }) : t('ui.chart.pointRankTitle', { rank: point.rank, total: units.length })}</title>
                         </g>)}
                         {historyChartPoints.length > 0 && <g className="chart-x-labels">
-                          {historyChartPoints.filter((_, index) => index === 0 || index === historyChartPoints.length - 1 || index % Math.ceil(historyChartPoints.length / 5) === 0).map((point) => <text key={point.id} x={point.x} y="236" textAnchor="middle" className="chart-axis-label">{(point.season?.name ?? 'S?').replace('Season ', 'S')} · R{point.round?.round_number ?? '?'}</text>)}
+                          {Array.from(new Set([0, Math.floor((historyChartPoints.length - 1) / 4), Math.floor((historyChartPoints.length - 1) / 2), Math.floor(3 * (historyChartPoints.length - 1) / 4), historyChartPoints.length - 1])).map((index) => historyChartPoints[index]).filter((point): point is (typeof historyChartPoints)[number] => Boolean(point)).map((point) => <text key={point.id} x={point.x} y="236" textAnchor="middle" className="chart-axis-label">{(point.season?.name ?? 'S?').replace('Season ', 'S')} · R{point.round?.round_number ?? '?'}</text>)}
                         </g>}
                       </svg>
                       {activeChartPoint !== null && historyChartPoints[activeChartPoint] && <div className="chart-tooltip">
@@ -564,9 +620,10 @@ function App() {
                       const opponentScore = isA ? match.win_b : match.win_a
                       const result = match.winner_unit_id === selectedUnit.id ? 'WIN' : match.winner_unit_id === opponentId ? 'LOSS' : ownScore === opponentScore ? 'DRAW' : 'UNDECIDED'
                       const delta = match.elo?.counted ? (isA ? match.elo.delta_a : match.elo.delta_b) : null
+                      const opponentRatingAtMatch = match.elo?.counted ? (isA ? match.elo.rating_b_before : match.elo.rating_a_before) : null
                       return <button type="button" className="match-history-item" key={match.id} onClick={() => { setSeasonId(match.round.season_id); setSelectedMatchId(match.id); setSelectedUnitId(null); setRoundFilter(match.round_id); setActiveTab('tournament') }}>
                         <span className={`match-result-mark ${result.toLowerCase()}`}>{result === 'WIN' ? 'W' : result === 'LOSS' ? 'L' : result === 'DRAW' ? 'D' : '—'}</span>
-                        <span className="match-history-opponent"><strong>{opponentName} <TitleBadge code={titleByUnitId.get(opponentId)} /></strong><small>{match.round.season?.name ?? 'Season'} · {match.round.name}</small></span>
+                        <span className="match-history-opponent"><strong>{opponentName} <TitleBadge code={titleByUnitId.get(opponentId)} /></strong><small className="match-history-rating">Elo: {opponentRatingAtMatch !== null ? ratingText(opponentRatingAtMatch) : '—'}</small><small>{match.round.season?.name ?? 'Season'} · {match.round.name}</small></span>
                         <span className="match-history-score">{ownScore} – {opponentScore}<small>BO5</small></span>
                         <span className={delta === null ? 'match-history-elo muted-caption' : delta >= 0 ? 'match-history-elo delta-positive' : 'match-history-elo delta-negative'}>{delta === null ? 'Not rated' : `${delta >= 0 ? '+' : '-'}${Math.round(Math.abs(delta))}`}</span>
                       </button>
@@ -598,9 +655,9 @@ function App() {
                 <div className="table-footnote">Showing {filteredRatings.length} of {ratings.length} units. Chọn Unit để mở hồ sơ và Elo history xuyên Season.</div>
               </section>}
 
-              {selectedMatch && (activeTab === 'tournament' || activeTab === 'overview') && <section className="section-card detail-card">
+              {selectedMatch && (activeTab === 'tournament' || activeTab === 'overview') && <section className="section-card detail-card match-detail-card">
                 <div className="section-title-row"><div><p className="eyebrow">MATCH DETAIL · {roundById.get(selectedMatch.round_id)?.name ?? 'ROUND'}</p><h2>{unitById.get(selectedMatch.unit_a_id) ?? 'Unit A'} vs {unitById.get(selectedMatch.unit_b_id) ?? 'Unit B'}</h2></div><button className="text-button" onClick={() => setSelectedMatchId('')}>Close ×</button></div>
-                <div className="match-detail-score"><div className="match-detail-side"><div className="match-detail-unit-meta"><strong>{unitById.get(selectedMatch.unit_a_id) ?? 'Unit A'} <TitleBadge code={titleByUnitId.get(selectedMatch.unit_a_id)} /></strong><small>Units: {selectedMatch.quantity_a ?? '—'}</small><small>Budget: {selectedMatchBudgetA === null ? '—' : selectedMatchBudgetA.toLocaleString()}</small></div><span>{selectedMatch.win_a}</span></div><b>—</b><div className="match-detail-side"><div className="match-detail-unit-meta"><strong>{unitById.get(selectedMatch.unit_b_id) ?? 'Unit B'} <TitleBadge code={titleByUnitId.get(selectedMatch.unit_b_id)} /></strong><small>Units: {selectedMatch.quantity_b ?? '—'}</small><small>Budget: {selectedMatchBudgetB === null ? '—' : selectedMatchBudgetB.toLocaleString()}</small></div><span>{selectedMatch.win_b}</span></div></div>
+                <div className="match-detail-score"><div className="match-detail-side"><div className="match-detail-unit-meta"><strong>{unitById.get(selectedMatch.unit_a_id) ?? 'Unit A'} <TitleBadge code={titleByUnitId.get(selectedMatch.unit_a_id)} /></strong><small>Elo: {selectedMatchElo?.counted ? ratingText(selectedMatchElo.rating_a_before) : 'Not rated'}</small><small>Units: {selectedMatch.quantity_a ?? '—'}</small><small>Budget: {selectedMatchBudgetA === null ? '—' : selectedMatchBudgetA.toLocaleString()}</small></div><span>{selectedMatch.win_a}</span></div><b>—</b><div className="match-detail-side"><div className="match-detail-unit-meta"><strong>{unitById.get(selectedMatch.unit_b_id) ?? 'Unit B'} <TitleBadge code={titleByUnitId.get(selectedMatch.unit_b_id)} /></strong><small>Elo: {selectedMatchElo?.counted ? ratingText(selectedMatchElo.rating_b_before) : 'Not rated'}</small><small>Units: {selectedMatch.quantity_b ?? '—'}</small><small>Budget: {selectedMatchBudgetB === null ? '—' : selectedMatchBudgetB.toLocaleString()}</small></div><span>{selectedMatch.win_b}</span></div></div>
                 <p className="table-footnote">Draws: {selectedMatch.draw} · Status: {selectedMatch.status}</p>
                 {selectedMatch.notes && <p className="section-note">Notes: {selectedMatch.notes}</p>}
               </section>}

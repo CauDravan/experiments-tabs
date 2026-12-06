@@ -341,8 +341,9 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 .match-result-mark.draw { color: #D4B77F; background: #392F20; }
 .match-result-mark.undecided { color: #B8A9D2; background: #30234B; }
 .match-history-opponent { display: grid; gap: 3px; min-width: 0; }
-.match-history-opponent strong { color: #F4EFFB; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.match-history-opponent strong { display: flex; align-items: center; gap: 5px; color: #F4EFFB; min-width: 0; }
 .match-history-opponent small, .match-history-score small { color: #9288A5; font-size: 10px; }
+.match-history-opponent .match-history-rating { color: #C7B5ED; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .match-history-score { display: grid; gap: 2px; justify-items: end; color: #D4C4F4; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .match-history-elo { justify-self: end; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 620px) {
@@ -438,6 +439,7 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 .match-detail-score > div { min-width: 0; }
 .match-detail-score .match-detail-unit-meta { display: grid; justify-items: start; gap: 5px; min-width: 0; padding: 0; border: 0; background: transparent; }
 .match-detail-unit-meta strong { color: #F4F0FC; font-size: 13px; }
+.match-detail-score .match-detail-unit-meta .title-badge { font-size: 9px; line-height: 1.2; min-width: 29px; padding: 2px 5px; border-radius: 5px; vertical-align: middle; }
 .match-detail-unit-meta small { color: #9F95B1; font-size: 10px; }
 .info-page-card { max-width: 900px; }
 .info-page-card > h2 { margin: 8px 0 12px; color: #F4EFFB; font-size: 24px; }
@@ -495,3 +497,17 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 .language-switch > span { margin-right: auto; color: #8F849F; font-size: 9px; font-weight: 700; letter-spacing: .16em; }
 .language-switch button { min-width: 34px; padding: 6px 8px; border: 1px solid #40354F; border-radius: 7px; background: #171421; color: #A99DB8; font-size: 10px; font-weight: 700; cursor: pointer; }
 .language-switch button.active { border-color: #A98BFF; background: rgba(169,139,255,.16); color: #E7DCFF; }
+
+
+/* Unit profile and match-history refinements */
+.match-detail-card .section-title-row:first-child h2 { font-size: 16px; line-height: 1.35; }
+.unit-profile-meta { margin-top: 7px; }
+.unit-favorite-count { display: inline-flex; align-items: center; gap: 6px; color: #e58ab6; font-size: 11px; line-height: 1; }
+.unit-favorite-count > span { font-size: 13px; }
+.unit-favorite-count strong { font-variant-numeric: tabular-nums; font-weight: 700; }
+.match-history-opponent strong { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.match-history-score small { display: block; margin-top: 3px; }
+
+
+/* Match Detail heading: enforce compact title hierarchy */
+.match-detail-card .section-title-row h2 { font-size: 16px !important; line-height: 1.3 !important; }

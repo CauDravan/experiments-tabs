@@ -102,5 +102,5 @@ export function FavoriteCount({ unitId }: {unitId:number}) {
     })
     return()=>{live=false}
   },[unitId])
-  return <article className="stat-card"><span className="stat-label">{locale==='vi'?'LƯỢT YÊU THÍCH':'FAVORITES'}</span><strong>{count===null?'—':count}</strong><small>{locale==='vi'?'Lượt yêu thích':'Times favorited'}</small></article>
+  return <span className="unit-favorite-count" aria-label={locale==='vi'? `${count ?? 0} lượt yêu thích` : `${count ?? 0} favorites`}><span aria-hidden="true">♥</span><strong>{count===null?'—':count}</strong></span>
 }
