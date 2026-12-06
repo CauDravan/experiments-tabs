@@ -495,3 +495,13 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 .language-switch > span { margin-right: auto; color: #8F849F; font-size: 9px; font-weight: 700; letter-spacing: .16em; }
 .language-switch button { min-width: 34px; padding: 6px 8px; border: 1px solid #40354F; border-radius: 7px; background: #171421; color: #A99DB8; font-size: 10px; font-weight: 700; cursor: pointer; }
 .language-switch button.active { border-color: #A98BFF; background: rgba(169,139,255,.16); color: #E7DCFF; }
+
+
+/* Unit profile and match-history refinements */
+.match-detail-card .section-title-row:first-child h2 { font-size: 16px; line-height: 1.35; }
+.unit-profile-meta { margin-top: 7px; }
+.unit-favorite-count { display: inline-flex; align-items: center; gap: 6px; color: #e58ab6; font-size: 11px; line-height: 1; }
+.unit-favorite-count > span { font-size: 13px; }
+.unit-favorite-count strong { font-variant-numeric: tabular-nums; font-weight: 700; }
+.match-history-opponent strong { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.match-history-score small { display: block; margin-top: 3px; }
