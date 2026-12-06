@@ -505,3 +505,7 @@ footer { border-top: 1px solid #292237; margin-top: 24px; padding-top: 18px; }
 .unit-favorite-count strong { font-variant-numeric: tabular-nums; font-weight: 700; }
 .match-history-opponent strong { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .match-history-score small { display: block; margin-top: 3px; }
+
+
+/* Match Detail heading: enforce compact title hierarchy */
+.match-detail-card .section-title-row h2 { font-size: 16px !important; line-height: 1.3 !important; }
