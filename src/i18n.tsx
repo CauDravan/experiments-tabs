@@ -1021,8 +1021,12 @@ const messages: Record<string, Record<Locale, string>> = {
     "en": "Established",
     "vi": "Đã xác lập"
   },
+  "ui.not.eligible": {
+    "en": "Not eligible to participate",
+    "vi": "Không được phép tham gia"
+  },
   "ui.not.selected": {
-    "en": "Not selected",
+    "en": "not selected",
     "vi": "Chưa tham gia"
   },
   "ui.undecided": {
@@ -2206,7 +2210,7 @@ const sourceTextKeys: Record<string, string> = {
   "Tìm đối thủ trong lịch sử Match": "ui.search.opponents.in.match.history",
   "Established": "ui.established",
   "Đã xác lập": "ui.established",
-  "Not selected": "ui.not.selected",
+  "not selected": "ui.not.selected",
   "Chưa tham gia": "ui.not.selected",
   "UNDECIDED": "ui.undecided",
   "CHƯA PHÂN ĐỊNH": "ui.undecided",
