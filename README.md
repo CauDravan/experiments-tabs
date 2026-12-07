@@ -86,6 +86,5 @@ npm run preview
 
 ## Project status
 
-- Target: **SS8**.
 - The site is intended for ongoing use; prioritize reliability and maintenance over speculative features.
 - Small visual polish items may be addressed when convenient, but they are not blockers for running experiments.
